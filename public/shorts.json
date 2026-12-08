@@ -1,0 +1,64 @@
+{
+  "videos": [
+    {
+      "id": "oqglHCTt858",
+      "title": "Mushroom cooking ASMR",
+      "category": "Food"
+    },
+    {
+      "id": "WrnzZ37I67o",
+      "title": "Home cooking",
+      "category": "Food"
+    },
+    {
+      "id": "3wSIug_skjA",
+      "title": "Banana coconut cookie",
+      "category": "Food"
+    },
+    {
+      "id": "M6ud3oKQMG8",
+      "title": "Chicken and cheese pasta",
+      "category": "Food"
+    },
+    {
+      "id": "3OKRJ1vvjTw",
+      "title": "Vegan cooking",
+      "category": "Food"
+    },
+    {
+      "id": "hFTLU6h8BL8",
+      "title": "Comic short",
+      "category": "Entertainment"
+    },
+    {
+      "id": "hDs3lKzpTto",
+      "title": "Music short",
+      "category": "Music"
+    },
+    {
+      "id": "BLKRcQR12oM",
+      "title": "Science short",
+      "category": "Science"
+    },
+    {
+      "id": "TuZ_4jgIOCU",
+      "title": "Bee video",
+      "category": "Nature"
+    },
+    {
+      "id": "VVMCCclQC6E",
+      "title": "Football short",
+      "category": "Sports"
+    },
+    {
+      "id": "0HAETg7L15o",
+      "title": "Short video",
+      "category": "Entertainment"
+    },
+    {
+      "id": "u7JrTtCXfiw",
+      "title": "Short from user screenshot",
+      "category": "Entertainment"
+    }
+  ]
+}
