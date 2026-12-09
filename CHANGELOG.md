@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased Facebook verification
+
+- Added a standalone Chromium proof of concept and recorded the Meta references and Guest playback results. The network blocked the release gate.
+
 ## 11.0.0
 
 - Added Vietnamese-first Guest recommendations from locally stored activity, interests, and feedback.

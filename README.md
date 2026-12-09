@@ -31,6 +31,10 @@ The app submits live keyword searches only after explicit submission and a short
 
 Export and import the active Guest catalog in **Settings → Guest catalog**. Import replaces the active catalog for Guest discovery and Random Feed. Restore the bundled catalog from either view. Imports accept an array or an object with a `videos` array. Entries may be YouTube IDs, HTTPS YouTube URLs, or objects with an `id` or `url` and optional catalog metadata. The [catalog format](docs/catalogs.md) lists the supported fields.
 
+## Facebook verification
+
+The V12 Facebook proof is available for development testing. The Cloud network blocked signed-out playback verification, so Facebook playback and discovery are unavailable in the production application. [Proof of concept and browser results](docs/facebook-guest.md)
+
 ## Development and deployment
 
 Use Node.js 24 LTS and npm. Run `nvm use` if you use nvm.

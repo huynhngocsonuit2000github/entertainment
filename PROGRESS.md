@@ -1,5 +1,11 @@
 # Progress
 
+## V12 Facebook proof of concept
+
+- Inspected Meta’s current tokenless oEmbed reference and published iframe examples.
+- Ran a standalone proof in fresh Chromium contexts. The Cloud proxy blocked both Meta embeds and direct production access. Actual playback remains unverified.
+- Verified the existing V11 application locally. Facebook release work stays gated on [the signed-out playback result](docs/facebook-guest.md).
+
 ## V11 Vietnamese discovery
 
 - Guest Home ranks the Vietnamese-first catalog from local activity and interests. Category and language filters, feedback, shuffle, refresh, and reset are available without an account.
