@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.0.0
+
+- Added discovery-first Home and Explore, category and region controls, paginated search, and Guest and optional live YouTube sources.
+- Added hash-linked Watch pages, playback queues, personal history, favorites, custom playlists, and library JSON import and export.
+- Upgraded curated Shorts with a viewport-height vertical player, wheel and touch navigation, and shared favorites and playback preferences.
+- Kept manual YouTube URL playback, the shuffled Random Feed, and independent catalog imports and exports.
+- Added optional API key configuration, quota and embedding error handling, and automated discovery and deployment coverage.
+
 ## YouTube playback
 
 - Load the YouTube iframe immediately and attach the IFrame API when available.

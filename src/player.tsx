@@ -30,7 +30,7 @@ function loadApi(): Promise<YouTube> {
   loading = new Promise<YouTube>((resolve, reject) => {
     const script = document.createElement('script');
     const timeout = window.setTimeout(
-      () => fail('YouTube API không phản hồi.'),
+      () => fail('The YouTube API did not respond.'),
       15000,
     );
     function clearLoadingHandlers() {
@@ -46,7 +46,7 @@ function loadApi(): Promise<YouTube> {
     }
     function onApiReady() {
       if (!win.YT?.Player) {
-        fail('YouTube API chưa sẵn sàng.');
+        fail('The YouTube API is not ready.');
         return;
       }
       clearLoadingHandlers();
@@ -54,7 +54,7 @@ function loadApi(): Promise<YouTube> {
     }
     win.onYouTubeIframeAPIReady = onApiReady;
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => fail('Không tải được YouTube IFrame API.');
+    script.onerror = () => fail('Could not load the YouTube controls.');
     document.head.appendChild(script);
   }).catch((error) => {
     loading = undefined;
@@ -63,18 +63,21 @@ function loadApi(): Promise<YouTube> {
   return loading;
 }
 const errors: Record<number, string> = {
-  2: 'Video ID hoặc tham số không hợp lệ.',
-  5: 'Lỗi trình phát HTML5.',
-  100: 'Video không tồn tại hoặc riêng tư.',
-  101: 'Chủ video không cho phép nhúng.',
-  150: 'Chủ video không cho phép nhúng.',
-  153: 'Thiếu Referer hoặc thông tin nhận diện ứng dụng.',
+  2: 'The video link is invalid.',
+  5: 'The player could not load this video.',
+  100: 'This video was removed or made private.',
+  101: 'The video owner disabled embedded playback.',
+  150: 'The video owner disabled embedded playback.',
+  153: 'YouTube could not identify this website.',
 };
 type VideoPlayerProps = {
   videoId: string;
   autoplay?: boolean;
   onEnded?: () => void;
   vertical?: boolean;
+  onPlaying?: () => void;
+  preferredVolume?: number;
+  onVolumeChange?: (volume: number) => void;
 };
 
 export function VideoPlayer(props: VideoPlayerProps) {
@@ -94,17 +97,35 @@ function PlayerAttempt({
   onEnded,
   vertical = false,
   onRetry,
+  onPlaying,
+  preferredVolume = 100,
+  onVolumeChange,
 }: VideoPlayerProps & { onRetry: () => void }) {
   const ended = useRef(onEnded);
+  const playing = useRef(onPlaying);
   useEffect(() => {
     ended.current = onEnded;
-  }, [onEnded]);
+    playing.current = onPlaying;
+  }, [onEnded, onPlaying]);
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState('Đang tải YouTube API…');
+  const [status, setStatus] = useState('Loading the player…');
   const [error, setError] = useState('');
-  const [volume, setVolume] = useState(100);
+  const [volume, setVolume] = useState(preferredVolume);
+  const volumeRef = useRef(preferredVolume);
+  const [fullscreenError, setFullscreenError] = useState(false);
+
+  async function fullscreen() {
+    const frame = host.current?.querySelector('iframe');
+    try {
+      if (!frame?.requestFullscreen) throw new Error('Fullscreen unavailable');
+      await frame.requestFullscreen();
+      setFullscreenError(false);
+    } catch {
+      setFullscreenError(true);
+    }
+  }
   useEffect(() => {
     let active = true;
     const embed = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
@@ -115,7 +136,7 @@ function PlayerAttempt({
       autoplay: autoplay ? '1' : '0',
     }).toString();
     const iframe = document.createElement('iframe');
-    iframe.title = 'Trình phát YouTube';
+    iframe.title = 'YouTube video player';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
     iframe.allowFullscreen = true;
@@ -124,8 +145,8 @@ function PlayerAttempt({
     host.current?.appendChild(iframe);
     const timer = window.setTimeout(() => {
       if (active) {
-        setStatus('Trình phát không phản hồi');
-        setError('Hãy thử tải lại trình phát hoặc mở video trên YouTube.');
+        setStatus('The player did not respond');
+        setError('Retry the player or open the video directly on YouTube.');
       }
     }, 25000);
     loadApi()
@@ -138,32 +159,33 @@ function PlayerAttempt({
               clearTimeout(timer);
               setError('');
               setReady(true);
-              setStatus('Sẵn sàng — nhấn Play');
-              e.target.setVolume(100);
+              setStatus('Ready to play');
+              e.target.setVolume(volumeRef.current);
             },
             onStateChange: (e) => {
               if (active && e.data === 0) ended.current?.();
+              if (active && e.data === 1) playing.current?.();
               if (active)
                 setStatus(
                   (
                     {
-                      [-1]: 'Chưa phát',
-                      0: 'Đã kết thúc',
-                      1: 'Đang phát',
-                      2: 'Tạm dừng',
-                      3: 'Đang tải',
-                      5: 'Sẵn sàng',
+                      [-1]: 'Waiting to play',
+                      0: 'Playback ended',
+                      1: 'Playing',
+                      2: 'Paused',
+                      3: 'Buffering',
+                      5: 'Ready',
                     } as Record<number, string>
-                  )[e.data] ?? 'Đang chờ',
+                  )[e.data] ?? 'Waiting',
                 );
             },
             onError: (e) => {
               if (active) {
                 clearTimeout(timer);
                 setReady(false);
-                setStatus('Lỗi phát video');
+                setStatus('Playback unavailable');
                 setError(
-                  `YouTube error ${e.data}: ${errors[e.data] ?? 'Lỗi không xác định.'}`,
+                  errors[e.data] ?? 'YouTube could not play this video.',
                 );
               }
             },
@@ -173,8 +195,8 @@ function PlayerAttempt({
       .catch((e) => {
         if (active) {
           clearTimeout(timer);
-          setStatus('Điều khiển ngoài video chưa khả dụng');
-          setError(`${String(e.message ?? e)} Hãy dùng nút phát trong khung video hoặc mở trên YouTube.`);
+          setStatus('External controls unavailable');
+          setError(`${String(e.message ?? e)} Use Play inside the video or open it on YouTube.`);
         }
       });
     return () => {
@@ -216,22 +238,26 @@ function PlayerAttempt({
             disabled={!ready}
             onChange={(e) => {
               const v = Number(e.target.value);
+              volumeRef.current = v;
               setVolume(v);
+              onVolumeChange?.(v);
               player.current?.setVolume(v);
             }}
           />{' '}
           {volume}%
         </label>
-        {error && <button onClick={onRetry}>Tải lại trình phát</button>}
+        <button onClick={fullscreen}>Fullscreen</button>
+        {error && <button onClick={onRetry}>Retry player</button>}
         <a
           className="watch-link"
           href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Xem trên YouTube
+          Watch on YouTube
         </a>
       </div>
+      {fullscreenError && <p role="alert">Use the fullscreen control inside the video.</p>}
     </>
   );
 }

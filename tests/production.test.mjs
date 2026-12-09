@@ -38,6 +38,9 @@ test('the Vite production preview serves the Pages entry point, assets, and both
     dom = new JSDOM(html, { url: base, runScripts: 'outside-only' });
     const { window } = dom;
     const requested = [];
+    window.scrollTo = () => undefined;
+    window.AbortController = AbortController;
+    window.AbortSignal = AbortSignal;
     window.YT = { Player: class { destroy() {} } };
     window.fetch = (input, options) => {
       const url = new URL(input, window.location.href);
@@ -49,10 +52,19 @@ test('the Vite production preview serves the Pages entry point, assets, and both
 
     const container = window.document.documentElement;
     await waitFor(() => assert.deepEqual(requested, ['/entertainment/feed.json']), { container });
+    await waitFor(() => assert.equal(window.document.querySelector('.featured h1')?.textContent,
+      'Rick Astley – Never Gonna Give You Up', window.document.querySelector('main')?.textContent), { container });
     window.location.hash = 'shorts';
     await waitFor(() => assert.deepEqual(requested, [
       '/entertainment/feed.json', '/entertainment/shorts.json',
     ]), { container });
+
+    await waitFor(() => assert.equal(window.document.querySelector('.shorts-page h1')?.textContent, 'YouTube Shorts'),
+      { container });
+    window.location.hash = 'watch/jNQXAC9IVRw';
+    await waitFor(() => assert.equal(window.document.querySelector('.watch-main h1')?.textContent, 'Me at the zoo'),
+      { container });
+    assert.match(window.document.querySelector('.watch-main iframe')?.src ?? '', /youtube\.com\/embed\/jNQXAC9IVRw/);
 
     for (const name of ['feed', 'shorts']) {
       const response = await fetch(new URL(`${name}.json`, base));
