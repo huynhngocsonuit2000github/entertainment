@@ -18,7 +18,7 @@ test('the Vite production preview serves the Pages entry point, assets, and each
     assert.equal(page.status, 200);
     const html = await page.text();
 
-    assert.match(html, /<meta name="entertainment-version" content="11"/);
+    assert.match(html, /<meta name="entertainment-version" content="12"/);
     const catalogIndex = await fetch(new URL('catalogs/index.json', base));
     assert.equal(catalogIndex.status, 200);
     const { collections } = await catalogIndex.json();
@@ -92,6 +92,22 @@ test('the Vite production preview serves the Pages entry point, assets, and each
     const current = bundledVideos[0];
     window.location.hash = `watch/${current.id}`;
     await waitFor(() => assert.equal(window.document.querySelector('.watch-main h1')?.textContent, current.title), { container });
+
+    assert.ok(requested.every((path) => !path.startsWith('/entertainment/facebook/')));
+
+    for (const name of ['videos', 'reels']) {
+      const response = await fetch(new URL(`facebook/${name}.json`, base));
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /application\/json/);
+      const { items } = await response.json();
+      assert.ok(Array.isArray(items));
+      assert.ok(items.every(({ url }) => new URL(url).hostname === 'www.facebook.com'));
+    }
+
+    window.location.hash = 'facebook';
+    await waitFor(() => assert.match(window.document.querySelector('main h1')?.textContent ?? '', /Facebook experiments are off/), { container });
+    assert.ok(requested.every((path) => !path.startsWith('/entertainment/facebook/')));
+    assert.equal(window.document.querySelector('iframe'), null);
 
     for (const name of ['feed', 'shorts']) {
       const response = await fetch(new URL(`${name}.json`, base));

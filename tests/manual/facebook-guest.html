@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facebook Guest Playback Proof of Concept</title>
+<style>
+  :root { color-scheme: dark; font: 1rem/1.5 system-ui, sans-serif; background: #101216; color: #edf0f5; }
+  main { max-width: 780px; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin-bottom: .9rem; }
+  input, button, select { font: inherit; padding: .45rem; }
+  input { width: 100%; box-sizing: border-box; }
+  button { cursor: pointer; }
+  iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #1a1e25; }
+  iframe[data-kind="reel"] { aspect-ratio: 9 / 16; max-width: 360px; }
+  iframe[data-kind="post"] { min-height: 420px; }
+</style>
+<main>
+  <h1>Facebook guest playback proof of concept</h1>
+  <p>This page requests a Facebook embed from a fresh browser profile. A loaded frame alone provides no playback evidence.</p>
+  <form>
+    <label>Content type
+      <select name="kind">
+        <option value="video">Video</option>
+        <option value="reel">Reel</option>
+        <option value="post">Post</option>
+        <option value="live">Live video</option>
+      </select>
+    </label>
+    <label>Facebook permalink
+      <input name="url" type="url" required>
+    </label>
+    <button>Request embed</button>
+  </form>
+  <p role="status"></p>
+  <div id="embed"></div>
+</main>
+<script type="module">
+  const form = document.querySelector('form');
+  const status = document.querySelector('[role="status"]');
+  const host = document.querySelector('#embed');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    host.replaceChildren();
+    const data = new FormData(form);
+    const kind = data.get('kind');
+    const input = URL.parse(data.get('url'));
+    if (!input || input.protocol !== 'https:' || !['www.facebook.com', 'facebook.com'].includes(input.hostname) ||
+        input.username || input.password || input.port) {
+      status.textContent = 'Enter an HTTPS Facebook permalink.';
+      return;
+    }
+
+    input.hash = '';
+    const plugin = kind === 'post' ? 'post' : 'video';
+    const embed = new URL(`https://www.facebook.com/plugins/${plugin}.php`);
+    embed.searchParams.set('href', input.href);
+    if (plugin === 'video') {
+      embed.searchParams.set('show_text', 'false');
+    }
+
+    const frame = document.createElement('iframe');
+    frame.title = 'Facebook embed';
+    frame.dataset.kind = kind;
+    frame.src = embed.href;
+    frame.allowFullscreen = true;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    host.append(frame);
+    status.textContent = 'Embed requested. Use the native Play control if it appears.';
+  });
+</script>
+</html>

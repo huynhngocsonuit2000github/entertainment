@@ -9,7 +9,9 @@ Entertainment runs entirely in the browser. React and TypeScript implement the U
 | `src/discovery-data.ts`, `src/catalog.ts` | Guest provider, manifest and catalog validation, filtering, pagination, and Watch queue helpers |
 | `src/recommendation-data.ts`, `src/recommendation-settings.tsx` | Deterministic local ranking, exposure and feedback, preferences, and catalog import/export |
 | `src/youtube-data.ts` | Data API requests, regional category checks, video enrichment, expiry and error handling |
-| `src/watch.tsx`, `src/player.tsx` | Watch and playback queue, shared IFrame API loader, iframe lifecycle and controls |
+| `src/watch.tsx`, `src/player.tsx` | YouTube Watch and playback queue, IFrame API loader, iframe lifecycle and controls |
+| `src/facebook/` | Facebook-specific routes, catalog validation and ranking, library, and native Meta embeds |
+| `src/experimental.tsx` | Browser-local opt-in flags for experimental providers |
 | `src/feed.tsx`, `src/feed-data.ts`, `src/youtube.ts` | Preserved Random Feed and Shorts, legacy catalog imports, shared video data and YouTube URL validation |
 | `src/library-data.ts`, `src/library-pages.tsx` | Browser persistence, library JSON, favorite and playlist operations, and Settings |
 | `public/`, `.github/workflows/` | Bundled catalogs, pull request CI, and Pages publishing |
@@ -40,3 +42,11 @@ Provider-wide request failures switch to Guest results for the current visit and
 Watch starts the existing shared official iframe integration. The player keeps native controls, including when the remote script fails, and handles retry, volume, fullscreen, end-of-video, and unavailable-video errors. Playback history updates when the player reports that it is playing. For in-app Watch navigation, the queue is derived from the source results. Direct Watch links can use the curated catalog for metadata and related videos. YouTube and the browser determine when embeds and autoplay are permitted.
 
 The existing per-feed import keys `entertainment:imported:feed` and `entertainment:imported:shorts` remain readable. The personal library uses `entertainment:library:v1`. It stores a deduplicated recently watched list, favorites, playlists, searches and preferences. Validated imports replace the personal library while leaving the catalog imports and API key in their own storage. Live metadata carries a 29-day expiry and is discarded when an expired entry is read. The video reference can still be opened. The optional personal API key uses a separate browser storage key and is excluded from exported library JSON.
+
+## Experimental provider boundary
+
+Facebook uses the `#facebook` namespace. Only the top-level router, sidebar slot, and Settings section connect it to the shared app. Its enable flag is stored under `entertainment:experimental:facebook` and defaults to off. With the flag off, a Facebook route renders an opt-in message before the catalog or any Meta iframe mounts. Other providers can use their own route, catalog, key, and sidebar section.
+
+The Facebook catalog combines the static Vite-base-relative JSON files under `public/facebook/` with browser imports. Permalinks are normalized and deduplicated by content type and ID. The separate `entertainment:facebook:library:v1` record holds imported entries, favorites, and recently opened links. Curated entries win when the same link is imported again. Feedback from opens and favorites informs discovery ranking, while the Watch queue keeps the order it had when the item was selected.
+
+The Facebook iframe uses Meta-hosted Video Player and Embedded Posts URLs. The interface owns the attempt timeout, error messages, retry, and original permalink. Meta owns native media controls. The browser’s iframe load event cannot establish playback or identify a restriction inside the frame. History records an intentional open and the app leaves autoplay-next and programmatic playback to integrations with verified event APIs. The isolated Playwright proof in `tests/manual/` remains available for external testing. [Meta references and manual verification](docs/facebook-guest.md)

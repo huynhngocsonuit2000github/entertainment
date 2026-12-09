@@ -58,7 +58,7 @@ const tiktokNav: typeof navGroups[number] = { label: 'TikTok', items: [
   ['TikTok Favorites', 'tiktok-favorites', 'heart'], ['Paste TikTok URL', 'tiktok-manual', 'link'],
 ] };
 
-export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
+export function Sidebar({ route, onNavigate, children }: { route: Route; onNavigate: () => void; children?: ReactNode }) {
   return (
     <nav className="sidebar" id="sidebar" aria-label="Main navigation">
       {(tiktokEnabled() ? [navGroups[0], tiktokNav, ...navGroups.slice(1)] : navGroups).map(({ label, items }) => (
@@ -73,6 +73,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
           ))}
         </div>
       ))}
+      {children}
     </nav>
   );
 }

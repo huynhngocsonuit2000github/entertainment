@@ -1,5 +1,11 @@
 # Progress
 
+## V12 experimental Facebook integration
+
+- Added Facebook discovery, Videos, Reels, Posts, Paste URL, favorites, and opened-link history behind a browser-local Settings switch that defaults to off.
+- Added five publisher-linked entries and validated JSON import and export. Recommendations and the playback queue are local to the Facebook provider.
+- The earlier fresh-session browser probe was blocked by the Cloud proxy. Real guest playback remains unverified. See [the manual checklist](docs/facebook-guest.md).
+
 ## V11 Vietnamese discovery
 
 - Guest Home ranks the Vietnamese-first catalog from local activity and interests. Category and language filters, feedback, shuffle, refresh, and reset are available without an account.
