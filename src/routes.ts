@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { tiktokEnabled } from './tiktok-data';
 import { collections } from './catalog';
 import type { Collection } from './catalog';
 import { categories } from './discovery-data';
@@ -7,7 +8,10 @@ import { readFacebookView } from './facebook/routes';
 import type { FacebookView } from './facebook/routes';
 
 const pages = ['home', 'explore', 'shorts', 'history', 'favorites', 'playlists', 'manual', 'settings', 'feed'] as const;
-export type Page = typeof pages[number] | 'search' | 'watch' | 'facebook';
+const tiktokPages = ['tiktok-discovery', 'tiktok-feed', 'tiktok-favorites', 'tiktok-manual'] as const;
+export type TikTokPage = typeof tiktokPages[number];
+export const isTikTokPage = (page: string): page is TikTokPage => tiktokPages.some((item) => item === page);
+export type Page = typeof pages[number] | 'search' | 'watch' | 'facebook' | TikTokPage;
 export type Route = { page: Page; category: Category; query: string; order: SortOrder; collection?: Collection; id?: string; facebookView?: FacebookView };
 
 export function readRoute(hash: string): Route {
@@ -19,7 +23,7 @@ export function readRoute(hash: string): Route {
   const id = path?.match(/^watch\/([\w-]{11})$/)?.[1];
   const facebookView = readFacebookView(path);
   const page = facebookView ? 'facebook' : id ? 'watch' : path === 'search' ? 'search' :
-    pages.find((name) => name === path) ?? 'home';
+    isTikTokPage(path) && tiktokEnabled() ? path : pages.find((name) => name === path) ?? 'home';
   return {
     page, id,
     ...(facebookView && { facebookView }),

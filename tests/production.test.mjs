@@ -30,6 +30,10 @@ test('the Vite production preview serves the Pages entry point, assets, and each
       assert.ok(videos.length > 0);
       return videos;
     }));
+    const tiktokCatalog = await fetch(new URL('catalogs/tiktok.json', base));
+    assert.equal(tiktokCatalog.status, 200);
+    assert.ok(Array.isArray((await tiktokCatalog.json()).videos));
+
     const bundledVideos = data.flat();
     assert.equal(new Set(bundledVideos.map(({ id }) => id)).size, bundledVideos.length);
 

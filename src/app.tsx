@@ -13,7 +13,8 @@ import { addToPlaylist, configuredKey, readPersonalKey, rememberVideo, savePerso
 import type { Preferences } from './library-data';
 import { LibraryPage, Settings } from './library-pages';
 import { VideoPlayer } from './player';
-import { browseHref, useRoute, watchHref } from './routes';
+import { browseHref, isTikTokPage, useRoute, watchHref } from './routes';
+import { TikTok } from './tiktok';
 import { YouTubeDataService } from './youtube-data';
 import { getVideoId } from './youtube';
 import { Watch } from './watch';
@@ -238,6 +239,7 @@ export function App() {
             autoplay={preferences.autoplay} onAutoplay={(autoplay) => update({ autoplay })} actions={actions} />
         )}
         {route.page === 'manual' && <Manual {...playback} />}
+        {isTikTokPage(route.page) && <TikTok page={route.page} />}
         {(route.page === 'favorites' || route.page === 'history' || route.page === 'playlists') && (
           <LibraryPage key={route.page} page={route.page} library={library} setLibrary={setLibrary} actions={actions} onWatch={watch} />
         )}

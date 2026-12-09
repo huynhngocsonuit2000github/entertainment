@@ -17,6 +17,12 @@ Entertainment runs entirely in the browser. React and TypeScript implement the U
 | `public/`, `.github/workflows/` | Bundled catalogs, pull request CI, and Pages publishing |
 | `tests/` | Unit and UI tests with mocked YouTube integrations and production-path smoke checks |
 
+## Experimental TikTok provider
+
+The `VITE_EXPERIMENTAL_TIKTOK` build flag guards TikTok hash routes and sidebar links. The provider requests its own catalog through `BASE_URL` while a TikTok route is active. The official player iframe is recreated per video and retry. Its message handler requires the exact TikTok origin and current iframe source, then validates supported payloads before updating the player or queue. A timeout handles missing initialization or stalled buffering. Playing events update provider history and a completion event can advance the finite queue.
+
+TikTok data uses `entertainment:tiktok:v1` for catalog overrides, favorites, history, and recommendation signals. It reuses the local ranking and exposure logic with provider-specific IDs and a stable queue between refreshes. [Catalog and playback verification](docs/tiktok-guest.md)
+
 ## Routing and discovery
 
 The default route opens Home. Hash routing supports discovery, search, Watch, and library deep links inside the Pages project entry point. Earlier links using `#manual`, `#feed`, and `#shorts` remain valid. Public catalogs use Vite's `BASE_URL`.

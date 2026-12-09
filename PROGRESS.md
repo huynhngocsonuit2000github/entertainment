@@ -12,6 +12,11 @@
 - Bundled collections include source references. The release tests check catalog validation, cross-collection deduplication, recommendation signals, and production asset paths.
 - Direct YouTube requests were blocked in the implementation environment. Catalog metadata is backed by recorded listings and publisher references. Current YouTube playback and availability are unverified.
 
+## Experimental TikTok integration
+
+- Added the opt-in TikTok sidebar routes, curated feed, player controls, and local catalog, favorites, history, and recommendations.
+- Mocked player tests exercise origin and source validation, playback state, completion, feed navigation, and timeouts. The separate Chromium playback proof was blocked by the Cloud proxy. The default catalog has no verified entries, and the flag defaults to off. [Owner verification checklist](docs/tiktok-guest.md)
+
 ## V10 discovery platform
 
 - Home opens with the curated Guest catalog. Explore, search, Watch, and the browser-local library are available without setup.

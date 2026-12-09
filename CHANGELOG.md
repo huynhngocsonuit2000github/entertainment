@@ -33,3 +33,9 @@
 - Added feed export, browser-local persistence for imported libraries, and a control to restore the bundled catalog.
 - Improved YouTube IFrame script error cleanup and retry behavior.
 - Added Node.js 24, a dependency lockfile, linting, automated tests, pull request CI, and validated Pages deployment from `main`.
+
+## Experimental TikTok integration
+
+- Added opt-in Discovery, Feed, Favorites and History, URL playback, and catalog management for TikTok.
+- Added a vertical official player with validated playback messages, navigation, autoplay controls, retry, and timeout handling.
+- Kept the feature flag off by default and the bundled catalog empty pending fresh-browser playback verification.

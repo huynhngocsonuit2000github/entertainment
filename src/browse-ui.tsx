@@ -1,3 +1,4 @@
+import { tiktokEnabled } from './tiktok-data';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent, ReactNode } from 'react';
 import { categories } from './discovery-data';
@@ -52,10 +53,15 @@ const navGroups: { label?: string; items: NavItem[] }[] = [
   { items: [['Paste Video URL', 'manual', 'link'], ['Random Feed', 'feed', 'shuffle'], ['Settings', 'settings', 'settings']] },
 ];
 
+const tiktokNav: typeof navGroups[number] = { label: 'TikTok', items: [
+  ['TikTok Discovery', 'tiktok-discovery', 'compass'], ['TikTok Feed', 'tiktok-feed', 'shorts'],
+  ['TikTok Favorites', 'tiktok-favorites', 'heart'], ['Paste TikTok URL', 'tiktok-manual', 'link'],
+] };
+
 export function Sidebar({ route, onNavigate, children }: { route: Route; onNavigate: () => void; children?: ReactNode }) {
   return (
     <nav className="sidebar" id="sidebar" aria-label="Main navigation">
-      {navGroups.map(({ label, items }) => (
+      {(tiktokEnabled() ? [navGroups[0], tiktokNav, ...navGroups.slice(1)] : navGroups).map(({ label, items }) => (
         <div className="nav-group" key={items[0][0]}>
           {label && <h2>{label}</h2>}
           {items.map(([label, page, icon, category]) => (
