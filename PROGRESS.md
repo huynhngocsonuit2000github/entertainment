@@ -1,5 +1,10 @@
 # Progress
 
+## Player diagnostics (pending validation)
+
+- Added observable frame load and initialization status for Facebook and TikTok, plus official TikTok error codes when reported.
+- Diagnostics do not establish the cause of network failures or verify Guest playback. No changes to embed origins, access controls, or feature flags.
+
 ## V12 experimental Facebook integration
 
 - Added Facebook discovery, Videos, Reels, Posts, Paste URL, favorites, and opened-link history behind a browser-local Settings switch that defaults to off.
