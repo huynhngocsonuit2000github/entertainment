@@ -29,6 +29,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          VITE_YOUTUBE_API_KEY: ${{ secrets.VITE_YOUTUBE_API_KEY }}
       - run: npm run test:production
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -54,7 +56,16 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           base="${PAGE_URL%/}"
-          for path in "" feed.json shorts.json; do
-            curl --fail --silent --show-error --location --retry 6 --retry-all-errors \
-              --max-time 15 --output /dev/null "$base/$path"
+          request() {
+            curl --fail --silent --show-error --location --retry 6 --retry-all-errors --max-time 15 "$1"
+          }
+          html=$(request "$base/?deployment=$GITHUB_SHA")
+          [[ "$html" == *'<title>Entertainment</title>'* ]]
+          assets=$(sed -nE 's/.*(src|href)="(\/entertainment\/assets\/[^"]+\.(js|css))".*/\2/p' <<< "$html")
+          [[ "$assets" == *.js* && "$assets" == *.css* ]]
+          while IFS= read -r path; do
+            request "${base%/entertainment}$path" > /dev/null
+          done <<< "$assets"
+          for catalog in feed.json shorts.json; do
+            request "$base/$catalog" | jq -e '.videos | length > 0' > /dev/null
           done

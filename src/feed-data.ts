@@ -1,44 +1,72 @@
 import { getVideoId } from './youtube';
 
-export type Video = { id: string; title: string; category: string };
+export type Video = {
+  id: string;
+  title: string;
+  category: string;
+  channel?: string;
+  duration?: string;
+  views?: number;
+  publishedAt?: string;
+  thumbnail?: string;
+  description?: string;
+  metadataExpiresAt?: number;
+};
 export type FeedName = 'feed' | 'shorts';
 
 export function parseFeed(data: unknown): Video[] {
   const raw = Array.isArray(data)
     ? data
     : (data as { videos?: unknown } | null)?.videos;
-  if (!Array.isArray(raw)) throw new Error('JSON phải chứa mảng videos.');
+  if (!Array.isArray(raw)) throw new Error('Choose a JSON file with a videos array.');
 
   const result = new Map<string, Video>();
   for (const entry of raw as unknown[]) {
     const item = typeof entry === 'string' ? { id: entry } : entry;
     if (!item || typeof item !== 'object') continue;
 
-    const { id: rawId, url, title, category } = item as Record<string, unknown>;
+    const { id: rawId, url, title, category, channel, duration, views, publishedAt, thumbnail, description, metadataExpiresAt } = item as Record<string, unknown>;
     const input =
       typeof rawId === 'string' ? rawId : typeof url === 'string' ? url : '';
     const id = /^[\w-]{11}$/.test(input) ? input : getVideoId(input);
 
     if (id) {
+      if (typeof metadataExpiresAt === 'number' && metadataExpiresAt <= Date.now()) {
+        result.set(id, { id, title: 'YouTube video', category: 'YouTube' });
+        continue;
+      }
       result.set(id, {
         id,
         title: typeof title === 'string' ? title : id,
         category: typeof category === 'string' ? category : 'Imported',
+        ...(typeof channel === 'string' && channel.trim() && { channel }),
+        ...(typeof duration === 'string' && /^\d+(?::[0-5]\d){1,2}$/.test(duration) && { duration }),
+        ...(typeof views === 'number' && Number.isSafeInteger(views) && views >= 0 && { views }),
+        ...(typeof publishedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(publishedAt) &&
+          Number.isFinite(Date.parse(publishedAt)) && { publishedAt }),
+        ...(typeof thumbnail === 'string' &&
+          /^https:\/\/i\.ytimg\.com\//.test(thumbnail) && { thumbnail }),
+        ...(typeof description === 'string' && description && { description }),
+        ...(typeof metadataExpiresAt === 'number' && metadataExpiresAt > Date.now() && { metadataExpiresAt }),
       });
     }
   }
 
-  if (!result.size) throw new Error('Không có video ID hợp lệ.');
+  if (!result.size) throw new Error('The catalog has no valid YouTube video IDs.');
   return [...result.values()];
 }
 
-export function chooseVideos(pool: Video[]): Video[] {
+export function shuffleVideos(pool: Video[]): Video[] {
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  return shuffled.slice(0, 10);
+  return shuffled;
+}
+
+export function chooseVideos(pool: Video[]): Video[] {
+  return shuffleVideos(pool).slice(0, 10);
 }
 
 export function moveIndex(index: number, direction: -1 | 1, length: number) {

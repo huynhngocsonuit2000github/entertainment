@@ -1,5 +1,13 @@
 # Progress
 
+## V10 discovery platform
+
+- Home opens with the curated Guest catalog. Explore, search, Watch, and the browser-local library are available without setup.
+- Live YouTube Data API v3 discovery is opt-in and falls back to curated results on service failure. Settings supports a personal key or an optional restricted build-time key.
+- Manual playback, Random Feed, and Shorts use the existing IFrame integration and retain their entry points and catalog formats.
+- Unit and UI suites cover local and live discovery, pagination and deduplication, playback routes and lifecycle, and library persistence. The production smoke test loads the built JavaScript, CSS, and both catalogs from the Pages base path.
+- Check the CI and deployment runs linked below for release results. The mocked player suite verifies lifecycle and controls.
+
 ## YouTube playback recovery
 
 - The official embed loads independently of the API script used by the external controls. A failed or stalled player provides a retry and a direct link to the current video.

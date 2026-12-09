@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import {
   chooseVideos,
   feedUrl,
@@ -11,20 +11,32 @@ import {
 } from './feed-data';
 import type { Video } from './feed-data';
 import { VideoPlayer } from './player';
+import { downloadJson } from './library-data';
 
-export function Feed({ shorts = false }: { shorts?: boolean }) {
+export function Feed({
+  shorts = false, volume, autoplay, onAutoplay, onVolume, onPlaying, actions,
+}: {
+  shorts?: boolean;
+  volume: number;
+  autoplay: boolean;
+  onAutoplay: (enabled: boolean) => void;
+  onVolume: (volume: number) => void;
+  onPlaying: (video: Video) => void;
+  actions: (video: Video) => ReactNode;
+}) {
   const name = shorts ? 'shorts' : 'feed';
   const [pool, setPool] = useState<Video[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
   const [index, setIndex] = useState(0);
   const [category, setCategory] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [auto, setAuto] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   const [imported, setImported] = useState(false);
   const [storageNotice, setStorageNotice] = useState('');
   const pendingImport = useRef(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<number | null>(null);
 
   const apply = useCallback((items: Video[], filter: string | null) => {
     setVideos(
@@ -50,7 +62,7 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
   const loadDefault = useCallback(
     async (signal?: AbortSignal) => {
       const response = await fetch(feedUrl(name), { signal });
-      if (!response.ok) throw new Error(`Không tải được ${name}.json`);
+      if (!response.ok) throw new Error(`Could not load the curated catalog.`);
       return parseFeed(await response.json());
     },
     [name],
@@ -92,7 +104,7 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
     function onKeyDown(event: KeyboardEvent) {
       if (
         event.target instanceof HTMLElement &&
-        event.target.closest('input,select,textarea,button')
+        event.target.closest('input,select,textarea,button,a,[contenteditable]')
       )
         return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -104,6 +116,28 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [shorts, videos.length, navigate]);
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!shorts || videos.length < 2 || !element) return;
+    let lastGesture = 0;
+    let distance = 0;
+    function scroll(event: WheelEvent) {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        (event.target instanceof Element && event.target.closest('input,select,textarea'))) return;
+      event.preventDefault();
+      const now = Date.now();
+      if (now - lastGesture < 450) return;
+      distance += event.deltaMode ? event.deltaY * 24 : event.deltaY;
+      if (Math.abs(distance) >= 36) {
+        navigate(distance > 0 ? 1 : -1);
+        distance = 0;
+        lastGesture = now;
+      }
+    }
+    element.addEventListener('wheel', scroll, { passive: false });
+    return () => element.removeEventListener('wheel', scroll);
+  }, [navigate, shorts, videos.length]);
 
   async function importFeed(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -118,7 +152,7 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
       setStorageNotice(
         saveImportedFeed(name, items)
           ? ''
-          : 'Không lưu được feed trên trình duyệt.',
+          : 'This browser could not save the imported catalog.',
       );
     } catch (err) {
       if (request === pendingImport.current)
@@ -134,7 +168,7 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
       if (request !== pendingImport.current) return;
       accept(items, false);
       setStorageNotice(
-        saveImportedFeed(name, null) ? '' : 'Không xóa được feed đã lưu.',
+        saveImportedFeed(name, null) ? '' : 'This browser could not clear the saved catalog.',
       );
     } catch (err) {
       if (request === pendingImport.current)
@@ -144,28 +178,18 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
     }
   }
 
-  function exportFeed() {
-    const data = new Blob([serializeFeed(pool)], { type: 'application/json' });
-    const url = URL.createObjectURL(data);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${name}.json`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   const categories = [...new Set(pool.map((video) => video.category))];
 
   return (
-    <>
-      <h1>{shorts ? 'YouTube Shorts' : 'YouTube Guest Feed'}</h1>
-      <p>
-        10 video ngẫu nhiên từ thư viện có sẵn. Không đăng nhập, không API Key.
-      </p>
-      <section className="panel">
+    <section className={shorts ? "shorts-page" : "random-page"}>
+      <h1>{shorts ? 'YouTube Shorts' : 'Random Feed'}</h1>
+      <p className="subtle">{shorts ? 'Curated Shorts · Use ↑ or ↓, or scroll beside the video.' :
+        'A shuffled queue from your curated catalog.'}</p>
+      <details className="panel feed-panel" open={!shorts}>
+        <summary>{shorts ? 'Shorts feed options' : 'Feed options'}</summary>
         <div className="filters">
           <label>
-            Chủ đề
+            Category
             <select
               value={JSON.stringify(category)}
               onChange={(event) => {
@@ -187,7 +211,7 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
           </button>
         </div>
         <label>
-          Import feed JSON
+          {shorts ? 'Import Shorts JSON' : 'Import feed JSON'}
           <input
             type="file"
             accept=".json,application/json"
@@ -199,22 +223,19 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
           <button
             className="muted"
             disabled={!pool.length}
-            onClick={exportFeed}
+            onClick={() => downloadJson(`${name}.json`, serializeFeed(pool))}
           >
-            Export feed JSON
+            {shorts ? 'Export Shorts JSON' : 'Export feed JSON'}
           </button>
           {imported && (
             <button className="muted" disabled={busy} onClick={resetFeed}>
-              Khôi phục feed mặc định
+              Restore bundled catalog
             </button>
           )}
         </div>
-        <small>
-          {pool.length} video trong thư viện · Không phải feed trực tiếp của
-          YouTube.
-        </small>
+        <small>{pool.length} videos in this curated catalog</small>
         {storageNotice && <p role="status">{storageNotice}</p>}
-      </section>
+      </details>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -222,31 +243,40 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
       )}
       {current ? (
         <>
-          <h2>{current.title}</h2>
-          <VideoPlayer
-            vertical={shorts}
-            key={`${current.id}-${revision}`}
-            videoId={current.id}
-            autoplay
-            onEnded={() => {
-              if (auto) navigate(1);
-            }}
-          />
-          <div className="navigation">
-            <button onClick={() => navigate(-1)}>← Previous</button>
-            <span>
-              {index + 1} / {videos.length}
-            </span>
-            <button onClick={() => navigate(1)}>Next →</button>
+          <div ref={stage} className={shorts ? 'shorts-stage' : 'random-stage'}>
+            <VideoPlayer
+              vertical={shorts}
+              key={`${current.id}-${revision}`}
+              videoId={current.id}
+              autoplay
+              preferredVolume={volume}
+              onVolumeChange={onVolume}
+              onPlaying={() => onPlaying(current)}
+              onEnded={() => { if (autoplay) navigate(1); }}
+            />
+            <div className="feed-caption">
+              <h2>{current.title}</h2>
+              <div className="watch-actions">{actions(current)}</div>
+            </div>
+            <div className="navigation"
+              onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientY ?? null; }}
+              onTouchEnd={(event) => {
+                const end = event.changedTouches[0]?.clientY;
+                if (shorts && touchStart.current !== null && end !== undefined) {
+                  const delta = touchStart.current - end;
+                  if (Math.abs(delta) > 35) navigate(delta > 0 ? 1 : -1);
+                }
+                touchStart.current = null;
+              }}>
+              <button onClick={() => navigate(-1)}>← Previous</button>
+              <span>{index + 1} / {videos.length}</span>
+              <button onClick={() => navigate(1)}>Next →</button>
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={autoplay} onChange={(event) => onAutoplay(event.target.checked)} />
+              Autoplay next
+            </label>
           </div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={auto}
-              onChange={(event) => setAuto(event.target.checked)}
-            />{' '}
-            Tự chuyển khi kết thúc
-          </label>
           <div className="queue">
             {videos.map((video, i) => (
               <button
@@ -263,10 +293,10 @@ export function Feed({ shorts = false }: { shorts?: boolean }) {
       ) : (
         <section className="player">
           <div className="empty">
-            {busy ? 'Đang tải feed…' : 'Chưa có video'}
+            {busy ? 'Loading feed…' : 'No videos available'}
           </div>
         </section>
       )}
-    </>
+    </section>
   );
 }

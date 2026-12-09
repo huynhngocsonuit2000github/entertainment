@@ -68,7 +68,7 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   expect(iframe.referrerPolicy).toBe('strict-origin-when-cross-origin');
 
   act(() => options.events.onReady({ target: instance }));
-  expect(screen.getByRole('status').textContent).toMatch(/Sẵn sàng/);
+  expect(screen.getByRole('status').textContent).toMatch(/Ready/);
   fireEvent.click(screen.getByRole('button', { name: /Play/ }));
   fireEvent.click(screen.getByRole('button', { name: /Pause/ }));
   fireEvent.change(screen.getByRole('slider', { name: /Volume/ }), {
@@ -88,7 +88,7 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
 
   act(() => options.events.onError({ target: instance, data: 101 }));
   expect(screen.getByRole('alert').textContent).toMatch(
-    /YouTube error 101.*không cho phép nhúng/,
+    /disabled embedded playback/,
   );
 
   unmount();
@@ -100,23 +100,23 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
 it('loads the native iframe independently and retries when the API is blocked', async () => {
   const selector = 'script[src="https://www.youtube.com/iframe_api"]';
   render(<VideoPlayer videoId={videoId} />);
-  const embed = screen.getByTitle('Trình phát YouTube');
-  expect(screen.getByRole('link', { name: 'Xem trên YouTube' }).getAttribute('href'))
+  const embed = screen.getByTitle('YouTube video player');
+  expect(screen.getByRole('link', { name: 'Watch on YouTube' }).getAttribute('href'))
     .toBe(`https://www.youtube.com/watch?v=${videoId}`);
   const failedScript = document.head.querySelector(selector)!;
   expect(failedScript).toBeTruthy();
   fireEvent.error(failedScript);
   expect((await screen.findByRole('alert')).textContent).toMatch(
-    /Không tải được YouTube IFrame API/,
+    /Could not load the YouTube controls/,
   );
   expect(document.head.querySelector(selector)).toBeNull();
-  expect(screen.getByTitle('Trình phát YouTube')).toBe(embed);
+  expect(screen.getByTitle('YouTube video player')).toBe(embed);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Tải lại trình phát' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry player' }));
   const retry = document.head.querySelector(selector)!;
   expect(retry).toBeTruthy();
   expect(retry).not.toBe(failedScript);
-  expect(screen.getByTitle('Trình phát YouTube')).not.toBe(embed);
+  expect(screen.getByTitle('YouTube video player')).not.toBe(embed);
   expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.error(retry);
   await screen.findByRole('alert');
@@ -130,6 +130,6 @@ it('exits the loading status when the iframe fails to respond', async () => {
     await vi.advanceTimersByTimeAsync(25_000);
   });
   expect(constructor).toHaveBeenCalledOnce();
-  expect(screen.getByRole('status').textContent).toBe('Trình phát không phản hồi');
-  screen.getByRole('button', { name: 'Tải lại trình phát' });
+  expect(screen.getByRole('status').textContent).toBe('The player did not respond');
+  screen.getByRole('button', { name: 'Retry player' });
 });

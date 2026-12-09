@@ -1,0 +1,47 @@
+import { useSyncExternalStore } from 'react';
+import { categories } from './discovery-data';
+import type { Category, SortOrder } from './discovery-data';
+
+const pages = ['home', 'explore', 'shorts', 'history', 'favorites', 'playlists', 'manual', 'settings', 'feed'] as const;
+export type Page = typeof pages[number] | 'search' | 'watch';
+export type Route = { page: Page; category: Category; query: string; order: SortOrder; id?: string };
+
+export function readRoute(hash: string): Route {
+  const [path, queryString] = hash.slice(1).split('?', 2);
+  const params = new URLSearchParams(queryString);
+  const category = params.get('category');
+  const order = params.get('order');
+  const id = path?.match(/^watch\/([\w-]{11})$/)?.[1];
+  const page = id ? 'watch' : path === 'search' ? 'search' :
+    pages.find((name) => name === path) ?? 'home';
+  return {
+    page, id,
+    category: category && Object.hasOwn(categories, category) ? category as Category : 'All',
+    query: page === 'search' ? (params.get('q') ?? '').trim().slice(0, 120) : '',
+    order: order === 'date' || order === 'viewCount' ? order : 'relevance',
+  };
+}
+
+export function browseHref(page: Page, category: Category = 'All', query = '', order: SortOrder = 'relevance') {
+  const params = new URLSearchParams();
+  if (category !== 'All') params.set('category', category);
+  if (query) params.set('q', query);
+  if (order !== 'relevance') params.set('order', order);
+  const suffix = params.toString();
+  return `#${page}${suffix ? `?${suffix}` : ''}`;
+}
+
+export const watchHref = (id: string) => `#watch/${id}`;
+
+function subscribe(callback: () => void) {
+  window.addEventListener('hashchange', callback);
+  return () => window.removeEventListener('hashchange', callback);
+}
+
+function readHash() {
+  return window.location.hash;
+}
+
+export function useRoute() {
+  return readRoute(useSyncExternalStore(subscribe, readHash));
+}
