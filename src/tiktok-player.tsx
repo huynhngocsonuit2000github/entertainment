@@ -16,6 +16,8 @@ type Command = 'play' | 'pause' | 'mute' | 'unMute';
 function TikTokFrame({ video, onPlaying, onEnded, retry }: PlayerProps & { retry: () => void }) {
   const iframe = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<PlayerStatus>('loading');
+  const [errorCode, setErrorCode] = useState<string>();
+  const [frameLoaded, setFrameLoaded] = useState(false);
   const [muted, setMuted] = useState(true);
   const ready = useRef(false);
   const started = useRef(false);
@@ -50,11 +52,15 @@ function TikTokFrame({ video, onPlaying, onEnded, retry }: PlayerProps & { retry
         case 'onPlayerError':
           if (data.value && typeof data.value === 'object' && 'errorCode' in data.value &&
               (typeof data.value.errorCode === 'number' || typeof data.value.errorCode === 'string')) {
+            setErrorCode(String(data.value.errorCode));
             setStatus('error');
           }
           break;
         case 'onError':
-          if (typeof data.code === 'number' || typeof data.code === 'string') setStatus('error');
+          if (typeof data.code === 'number' || typeof data.code === 'string') {
+            setErrorCode(String(data.code));
+            setStatus('error');
+          }
           break;
         case 'onMute': {
           const muted = data.value ?? data.muted;
@@ -99,7 +105,7 @@ function TikTokFrame({ video, onPlaying, onEnded, retry }: PlayerProps & { retry
       <div className="tiktok-frame">
         <iframe ref={iframe} src={src} title={`TikTok player: ${video.title}`}
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen
-          onError={() => setStatus('error')} />
+          onLoad={() => setFrameLoaded(true)} onError={() => setStatus('error')} />
       </div>
       {status === 'loading' && <p role="status">Loading TikTok player…</p>}
       {status === 'timeout' && <p role="alert">The TikTok player timed out. Retry or open the video on TikTok.</p>}
@@ -114,6 +120,13 @@ function TikTokFrame({ video, onPlaying, onEnded, retry }: PlayerProps & { retry
         {failed && <button onClick={retry}>Retry player</button>}
         <a className="secondary" href={video.url ?? src.split('?')[0]} target="_blank" rel="noreferrer">Open on TikTok</a>
       </div>
+      <details className="panel">
+        <summary>Player diagnostics</summary>
+        <p>Player state: {status}. Browser load event: {frameLoaded ? 'observed' : 'not observed'}.</p>
+        <p>Official player error code: {errorCode ?? 'none reported'}.</p>
+        <p>Initialization or buffering timeout: {tiktokPlayerTimeout / 1000} seconds. A timeout alone does not identify its cause.</p>
+        <p>A browser load event alone does not confirm playback or guest access.</p>
+      </details>
       {status === 'ready' && <p className="subtle">If playback does not start, press Play video or use the player controls.</p>}
     </div>
   );
