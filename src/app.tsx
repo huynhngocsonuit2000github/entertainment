@@ -6,6 +6,8 @@ import { readRecommendations, recordDisplayed, recordWatch, resetRecommendations
 import { RecommendationSettings } from './recommendation-settings';
 import { GuestFeedService, recommendations } from './discovery-data';
 import { Feed } from './feed';
+import { FacebookArea, FacebookSidebar } from './facebook/facebook';
+import { ExperimentalFeatures, useExperimentalFeature } from './experimental';
 import type { Video } from './feed-data';
 import { addToPlaylist, configuredKey, readPersonalKey, rememberVideo, savePersonalKey, toggleFavorite, useLibrary } from './library-data';
 import type { Preferences } from './library-data';
@@ -62,6 +64,7 @@ const noQueue: Video[] = [];
 
 export function App() {
   const route = useRoute();
+  const facebook = useExperimentalFeature('facebook');
   const { library, setLibrary, storageAvailable } = useLibrary();
   const preferences = library.preferences;
   const [personalKey, setPersonalKey] = useState(readPersonalKey);
@@ -100,7 +103,7 @@ export function App() {
   }, [mobileOpen]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [route.page, route.id, route.query, route.category, route.order, route.collection]);
+  }, [route.page, route.id, route.query, route.category, route.order, route.collection, route.facebookView]);
 
   function update(changes: Partial<Preferences>) {
     if (changes.live || changes.region) setFallback('');
@@ -207,7 +210,9 @@ export function App() {
           </a>
         </div>
       </header>
-      <Sidebar route={route} onNavigate={() => setMobileOpen(false)} />
+      <Sidebar route={route} onNavigate={() => setMobileOpen(false)}>
+        {facebook.enabled && <FacebookSidebar view={route.facebookView} onNavigate={() => setMobileOpen(false)} />}
+      </Sidebar>
       {mobileOpen && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <main id="content" className="main-content" tabIndex={-1}>
         {(!storageAvailable || !recommendationStorageAvailable) && <p className="notice" role="status">This browser cannot save some changes.</p>}
@@ -236,8 +241,24 @@ export function App() {
         {(route.page === 'favorites' || route.page === 'history' || route.page === 'playlists') && (
           <LibraryPage key={route.page} page={route.page} library={library} setLibrary={setLibrary} actions={actions} onWatch={watch} />
         )}
+        {route.page === 'facebook' && (
+          facebook.enabled && route.facebookView ? <FacebookArea view={route.facebookView} /> :
+            <section className="empty-state">
+              <h1>Facebook experiments are off</h1>
+              <p>Enable experimental Facebook embeds in Settings for this browser.</p>
+              <a className="secondary" href="#settings">Open Settings</a>
+            </section>
+        )}
         {route.page === 'settings' && (
           <Settings library={library} setLibrary={setLibrary} preferences={preferences} update={update} personalKey={personalKey} onKey={onKey}>
+            <ExperimentalFeatures>
+              <label className="check">
+                <input type="checkbox" checked={facebook.enabled} onChange={(event) => facebook.update(event.target.checked)} />
+                Enable experimental Facebook integration
+              </label>
+              <p>Applies to this browser. Real Facebook Guest playback is unverified.</p>
+              {!facebook.saved && <p role="status">This browser could not save the experiment setting.</p>}
+            </ExperimentalFeatures>
             <RecommendationSettings preferences={recommendation} update={setRecommendation} guest={guest}
               reset={() => {
                 setRecommendation(resetRecommendations(library.history, library.favorites));

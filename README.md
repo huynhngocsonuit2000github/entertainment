@@ -1,4 +1,4 @@
-# Entertainment V11
+# Entertainment V12
 
 Entertainment is a frontend-only YouTube discovery and playback app. Home opens a Vietnamese-first discovery feed that you can browse, search, and watch without an account or API key.
 
@@ -31,9 +31,13 @@ The app submits live keyword searches only after explicit submission and a short
 
 Export and import the active Guest catalog in **Settings → Guest catalog**. Import replaces the active catalog for Guest discovery and Random Feed. Restore the bundled catalog from either view. Imports accept an array or an object with a `videos` array. Entries may be YouTube IDs, HTTPS YouTube URLs, or objects with an `id` or `url` and optional catalog metadata. The [catalog format](docs/catalogs.md) lists the supported fields.
 
-## Facebook verification
+## Experimental Facebook
 
-The V12 Facebook proof is available for development testing. The Cloud network blocked signed-out playback verification, so Facebook playback and discovery are unavailable in the production application. [Proof of concept and browser results](docs/facebook-guest.md)
+Open **Settings → Experimental features** and enable **Experimental Facebook integration** to show Facebook in the sidebar for this browser. It starts off on fresh profiles. Real Facebook Guest playback is unverified.
+
+Facebook discovery combines a curated catalog with links you import. It ranks links from activity on this device and offers Shuffle, Refresh, category filters, and a next/previous queue. Paste a direct HTTPS Facebook video, Reel, or public post permalink to open and save it locally. The catalog accepts JSON imports and exports. Facebook favorites and the history of opened links are stored separately in this browser.
+
+The embedded controls come from Meta. Some links can be unavailable to guests, with Retry embed and Open on Facebook available in the player. The starter catalog contains five publisher-linked items. See the [catalog format, platform limitations and manual Guest Mode checklist](docs/facebook-guest.md).
 
 ## Development and deployment
 

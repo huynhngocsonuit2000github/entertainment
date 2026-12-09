@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "url": "https://www.facebook.com/FacebookforDevelopers/videos/10154614710193553/",
+      "title": "The Evolution of React and GraphQL at Facebook and Beyond",
+      "category": "Technology",
+      "publisher": "Meta for Developers",
+      "source": "https://github.com/meta/relay/blob/eaa7a9e5fbaaf99f56bb45120385ea0425175cf4/website/docs/principles-and-architecture/videos.mdx"
+    },
+    {
+      "url": "https://www.facebook.com/atscaleevents/videos/1708059786133785/",
+      "title": "Talk at Mobile@Scale London",
+      "category": "Technology",
+      "publisher": "@Scale",
+      "source": "https://github.com/meta/infer/blob/ceed22966a411b2ac6b054595040fd8e4f2158d2/website/blog/2016-04-07-mobileatscale-london-talk.md"
+    }
+  ]
+}

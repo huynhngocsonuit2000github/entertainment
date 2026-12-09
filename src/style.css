@@ -353,3 +353,42 @@ summary { cursor: pointer; font-weight: 650; }
   padding: .5rem .8rem .8rem;
 }
 .interest-list legend { padding-inline: .3rem; color: var(--muted); }
+
+/* Facebook keeps native player controls inside the provider frame. */
+.facebook-catalog { margin-block: .85rem; }
+.facebook-toolbar { margin-block: 1rem; }
+.facebook-watch { max-width: 920px; margin-block: 1rem; }
+.facebook-watch:focus { outline: none; }
+.facebook-frame {
+  aspect-ratio: 16 / 9;
+  background: var(--panel);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 210px;
+}
+.facebook-frame-reel {
+  aspect-ratio: 9 / 16;
+  width: min(100%, 360px);
+  margin-inline: auto;
+}
+.facebook-frame-post {
+  aspect-ratio: auto;
+  height: min(620px, 80svh);
+  width: min(100%, 550px);
+}
+.facebook-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.facebook-player > p, .facebook-area > p { margin-block: .55rem; }
+.facebook-queue { min-height: 3rem; }
+.facebook-card { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.facebook-card h3 { overflow-wrap: anywhere; }
+.facebook-card-symbol {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: var(--soft-accent);
+  color: var(--accent);
+}
+.facebook-card .watch-actions { margin-top: auto; padding-top: .7rem; }
+.facebook-more { margin-top: 1rem; }

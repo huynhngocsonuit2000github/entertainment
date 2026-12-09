@@ -52,7 +52,7 @@ const navGroups: { label?: string; items: NavItem[] }[] = [
   { items: [['Paste Video URL', 'manual', 'link'], ['Random Feed', 'feed', 'shuffle'], ['Settings', 'settings', 'settings']] },
 ];
 
-export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
+export function Sidebar({ route, onNavigate, children }: { route: Route; onNavigate: () => void; children?: ReactNode }) {
   return (
     <nav className="sidebar" id="sidebar" aria-label="Main navigation">
       {navGroups.map(({ label, items }) => (
@@ -67,6 +67,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
           ))}
         </div>
       ))}
+      {children}
     </nav>
   );
 }

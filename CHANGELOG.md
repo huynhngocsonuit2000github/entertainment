@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased Facebook verification
+## 12.0.0
 
-- Added a standalone Chromium proof of concept and recorded the Meta references and Guest playback results. The network blocked the release gate.
+- Added opt-in experimental Facebook discovery, video and post embeds, and a vertical Reel view.
+- Added Facebook permalink entry, a next/previous queue, local ranking, favorites, opened-link history, and catalog JSON import and export.
+- Added a five-entry source-backed starter catalog and a reproducible manual Guest Mode checklist. Real guest playback remains unverified.
 
 ## 11.0.0
 

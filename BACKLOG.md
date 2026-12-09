@@ -1,6 +1,7 @@
 # Backlog
 
-- Verify the official Facebook player, Posts and Reels in Chromium without credentials or an existing session once the Cloud environment can reach Meta. Verify live events separately. Build the Facebook navigation and default catalogs after the playback gate passes. [Facebook playback proof](docs/facebook-guest.md)
+- Run the Facebook Guest Mode checklist where Chromium can reach Meta. Verify videos, Reels, posts, and native controls with a fresh session. Verify live playback and any documented player events separately before expanding the feature.
+- Expand the Facebook catalog with publisher-linked Vietnamese comedy, food, travel, music, and entertainment. [Catalog and verification notes](docs/facebook-guest.md)
 
 - Expand the V11 catalog toward 1,000 videos, prioritizing official Vietnamese and TVB drama, Vietnamese comedy, travel and camping, Vietnamese technology, and historical documentaries. Recheck public and embeddable status as direct YouTube access becomes available.
 - Recheck real playback on the deployed site across Watch, Paste Video URL, Random Feed, and Shorts using embeddable videos.

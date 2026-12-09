@@ -1,40 +1,41 @@
-# Facebook Guest playback verification
+# Experimental Facebook embeds
 
-The V12 proof of concept runs outside the Entertainment application. Its browser can request the Meta embed and look for the native Play control. A passing video result requires the underlying media time to advance. Each attempt starts with an isolated Chromium context, an empty cookie jar, and no account, app key, or access token.
+Facebook starts off in each browser. Enable it in **Settings → Experimental features** to expose the Facebook sidebar and routes. Setting this flag makes the app available for testing. Real Guest playback remains unverified.
 
-## Meta mechanisms reviewed
+## Embed mechanisms
 
-- Meta’s Relay documentation embeds a published Facebook for Developers video through `www.facebook.com/plugins/video.php`. The proof requests that same public permalink through the iframe player. Current player behavior and native fullscreen remain unverified. [Meta Relay example](https://github.com/meta/relay/blob/eaa7a9e5fbaaf99f56bb45120385ea0425175cf4/website/docs/principles-and-architecture/videos.mdx) · [Meta Embedded Video Player](https://developers.facebook.com/docs/plugins/embedded-video-player/)
-- Meta’s WordPress reference documents tokenless oEmbed for Facebook post and Reel permalinks. The reference fetches `graph.facebook.com/v25.0/oembed_post` and `graph.facebook.com/v25.0/oembed_video` from the WordPress server, then renders the embed through Meta’s SDK in the browser. The proof separately tries the public endpoints with a browser-origin request and credentials omitted. Frontend-only support, CORS, SDK playback events, and signed-out playback remain unverified. [Meta’s tokenless oEmbed reference](https://github.com/meta/meta-embeds-for-wordpress/tree/948c1a0807f4dca37d8c58ec729df06ecb6dfcca) · [Meta oEmbed Read](https://developers.facebook.com/docs/features-reference/oembed-read/)
-- The proof requests `plugins/post.php` using the post permalink published in the Meta reference. It also tests the regular video iframe with a Reel permalink from its publisher’s release log. The Reel iframe request is a compatibility probe. [Meta Embedded Posts](https://developers.facebook.com/docs/plugins/embedded-posts/) · [Publisher Reel release log](https://github.com/efrencuenta245-web/mente-en-orbita/blob/02a9c795fdcc25d8d2faddbe2b6d9ac0fcb94057/publicados.md)
-- Live playback requires a public event that is still live and a browser observation during that event. The initial run had no confirmed live event. Programmatic controls, watch progress, and automatic next require documented playback events that work in Guest Mode. [Meta player API](https://developers.facebook.com/docs/plugins/embedded-video-player/api/)
+- Meta’s Relay documentation uses `www.facebook.com/plugins/video.php` for a published Facebook video. Entertainment requests that iframe for video permalinks, and tests Reels through the same experimental adapter with a vertical frame. [Meta Relay example](https://github.com/meta/relay/blob/eaa7a9e5fbaaf99f56bb45120385ea0425175cf4/website/docs/principles-and-architecture/videos.mdx) · [Meta Embedded Video Player](https://developers.facebook.com/docs/plugins/embedded-video-player/)
+- Public post permalinks use the Meta Embedded Posts iframe, `www.facebook.com/plugins/post.php`. Meta controls which content is visible in the frame. [Meta Embedded Posts](https://developers.facebook.com/docs/plugins/embedded-posts/)
+- Meta also documents tokenless post and Reel oEmbed in its WordPress plugin. That reference fetches the embed HTML server-side. The Entertainment app requests Meta iframes directly and keeps backend services, tokens, and account sign-in outside its architecture. [Meta oEmbed reference](https://github.com/meta/meta-embeds-for-wordpress/tree/948c1a0807f4dca37d8c58ec729df06ecb6dfcca)
+- Live video permalinks with a video ID use the standard video adapter. Active broadcasts and their guest restrictions remain unverified. Next and Previous are manual. Facebook iframe loading does not provide confirmed playback, end-of-video, or sign-in events to the app. History records links deliberately opened in Entertainment.
 
-Meta’s direct developer pages, the player and post endpoints, the Graph endpoints, and the Entertainment production URL were blocked by the Cloud proxy. The Cloud Runtime network change was rejected because the published configuration disallows access. The Meta-owned references above were readable through GitHub. The proxy failure happened before Facebook could reveal a sign-in prompt, privacy restriction, availability error, or native controls.
+Direct https URLs for `facebook.com/watch/?v=…`, `facebook.com/<page>/videos/<id>/`, `facebook.com/reel/<id>/`, and `facebook.com/<page>/posts/<id>/` are accepted. Use the original permalink after opening shortened or share links. Browser privacy settings, removal, privacy restrictions, region restrictions, and Meta availability may affect the iframe. The timeout detects a missing browser load event. The UI keeps Retry embed and Open on Facebook available even when a browser reports a frame load for an unavailable embed.
 
-## Observed results
+## Catalog and local data
 
-| Check | Result | Evidence |
-| --- | --- | --- |
-| Fresh isolated Chromium context | PASS | Zero cookies before every browser attempt |
-| Invalid link on the proof page | PASS | An off-domain permalink was rejected before creating an iframe |
-| Public video iframe and Reel probe | BLOCKED | Both requests failed with `net::ERR_TUNNEL_CONNECTION_FAILED` |
-| Actual Facebook video and Reel playback | NOT VERIFIED | No advancing media clock or native Play control was observed |
-| Post iframe and browser-origin tokenless oEmbed | BLOCKED | Requests failed before Meta returned a response |
-| Livestreams, native fullscreen, unavailable-content handling, and player events | NOT VERIFIED | No authenticated or guest playback result was available |
-| Facebook navigation, catalog browsing, queue, and watch history | BLOCKED | Release work is gated on actual Guest playback |
-| Verified default catalog | BLOCKED | 0 verified entries. The proof permalinks are test candidates |
-| Existing Entertainment behavior | PASS | 64 automated tests, type checking, lint, and production-path smoke tests passed. Real Chromium exercised desktop and mobile Guest browsing, pagination, favorites, Watch iframe setup, and Shorts layout |
-| Production browser access | BLOCKED | The first request to the production URL failed with the same tunnel error |
+The starter catalog has **five source-backed entries**, two videos and three Reels. Two Reels are Vietnamese technology demos. The other entries are Meta developer talks and a science Reel. The sources are publisher links. Current public availability and actual playback are unverified for all five.
 
-The V11 Pages workflow succeeded independently of the browser probe. V12 has no production deployment. [V11 deployment](https://github.com/huynhngocsonuit2000github/entertainment/actions/runs/48235028668)
+- [Meta Relay developer video](https://github.com/meta/relay/blob/eaa7a9e5fbaaf99f56bb45120385ea0425175cf4/website/docs/principles-and-architecture/videos.mdx) and [Meta Infer Mobile@Scale talk](https://github.com/meta/infer/blob/ceed22966a411b2ac6b054595040fd8e4f2158d2/website/blog/2016-04-07-mobileatscale-london-talk.md)
+- [CuongIT Auto Video Gen demo](https://github.com/Cuongyd196/auto-video-gen/blob/86cda98a59b1126bd5e95b6839e87ee67b9fd396/README.md) and [CuongIT Remotion demo](https://github.com/Cuongyd196/remotion-cuongit-template/blob/206b4b73ba6b04fab802ad8a2ee1381461bd0892/README.md)
+- [Mente en Órbita publisher release log](https://github.com/efrencuenta245-web/mente-en-orbita/blob/02a9c795fdcc25d8d2faddbe2b6d9ac0fcb94057/publicados.md)
 
-## Catalog and application boundary
+Discovery combines the curated files in `public/facebook/` with links imported or saved on this device. Local rankings use categories from opened and favorited links. The Facebook catalog is independent of Facebook’s personalized News Feed. A catalog can be a JSON array or an object with an `items` array. Entries accept a permalink string or an object with `url` and optional `title`, `category`, `publisher`, and HTTPS `source`. Import merges new IDs into the local catalog. Export downloads the combined catalog. Facebook’s toggle, imported items, favorites, and opened-link history are local to the browser and separate from YouTube and other providers.
 
-A future verified release can bundle separate video and Reel JSON catalogs with a canonical Facebook permalink, content type, category, publisher, and only metadata verified from that source. No test candidate qualifies for the default catalog until it plays in a signed-out browser. Published favorites and watch history need provider-specific identifiers. Actual watch history should use a verified playback event. The proof lives in `tests/manual/` and is outside Vite’s build inputs and public assets.
+## Manual Guest Mode checklist
 
-## Run the proof
+1. Open the [deployed app](https://huynhngocsonuit2000github.github.io/entertainment/) in a fresh browser profile with an empty Facebook cookie jar. Use the browser’s normal privacy configuration and leave Facebook signed out.
+2. Confirm Facebook starts off. Visit `#facebook` directly and confirm the opt-in message appears. In Settings, enable experimental Facebook. Open Facebook discovery and confirm the five catalog entries are available across the video and Reel views.
+3. Open a standard video and a Reel whose publisher lists them as public. Press the native Play control. Observe actual motion and an advancing time indicator for several seconds, and confirm a sign-in prompt does not stop playback. An iframe load or HTTP response alone does not pass this check.
+4. Open a known public post and verify the actual post appears. Try a private or removed link and check that no playback success is reported. Retry or use the original-link fallback. To test live video, repeat the actual playback check while the public broadcast is live.
+5. At a mobile viewport, open a Reel and check its vertical frame, Next and Previous, and the native fullscreen control if it appears. At desktop size, focus the selected Reel and test Up/Down and scroll over the navigation controls.
+6. Save a favorite and open multiple links. Verify Facebook Favorites and History after reload. Test Shuffle and Refresh. Export a catalog, re-import it, and check for duplicates. Paste an invalid host and confirm the app rejects it before creating an iframe.
+7. Disable the feature in Settings and confirm Facebook navigation and embeds stay off after reload. Confirm YouTube Home, Watch, and Shorts remain usable. Record actual playback separately for video, Reel, posts, and live.
 
-Use Node.js 24, Chromium, and a locally available Playwright installation. Playwright can live in a separate temporary directory. The proof serves a static HTML page on loopback for the test and closes that listener when it finishes.
+## Results and browser compatibility
+
+The earlier isolated Chromium proof started each case with zero cookies. Meta iframe and oEmbed requests and direct browser access to GitHub Pages failed with `ERR_TUNNEL_CONNECTION_FAILED`. The published Cloud configuration rejected requests for Meta egress. Actual external playback, sign-in behavior, and availability of each starter entry remain **NOT VERIFIED**. The integration’s desktop and mobile smoke tests use a mocked Meta iframe and local production build. These tests establish app behavior in Chromium and leave actual Facebook and other browser results open.
+
+The standalone external proof remains available in `tests/manual/` and is outside the production bundle. Use Node.js 24, Chromium, and a locally available Playwright installation:
 
 ```sh
 FACEBOOK_POC_PLAYWRIGHT=/absolute/path/to/playwright-core/index.mjs \
@@ -42,4 +43,4 @@ FACEBOOK_POC_CHROMIUM=/usr/bin/chromium \
 node tests/manual/facebook-guest.mjs
 ```
 
-The command prints the screenshots and browser diagnostics directory. Set `FACEBOOK_POC_ARTIFACTS` for a specific output directory. Set `FACEBOOK_POC_VIDEO_URL`, `FACEBOOK_POC_REEL_URL`, `FACEBOOK_POC_POST_URL`, or `FACEBOOK_POC_LIVE_URL` to try a different public permalink. Playback timing comes from the real browser. The proof uses no mocks.
+Set `FACEBOOK_POC_ARTIFACTS` for a specific output directory. Optional `FACEBOOK_POC_VIDEO_URL`, `FACEBOOK_POC_REEL_URL`, `FACEBOOK_POC_POST_URL`, and `FACEBOOK_POC_LIVE_URL` values select individual public permalinks. The proof takes screenshots and reports browser diagnostics and observed media timing.

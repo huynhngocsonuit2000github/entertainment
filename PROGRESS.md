@@ -1,10 +1,10 @@
 # Progress
 
-## V12 Facebook proof of concept
+## V12 experimental Facebook integration
 
-- Inspected Meta’s current tokenless oEmbed reference and published iframe examples.
-- Ran a standalone proof in fresh Chromium contexts. The Cloud proxy blocked both Meta embeds and direct production access. Actual playback remains unverified.
-- Verified the existing V11 application locally. Facebook release work stays gated on [the signed-out playback result](docs/facebook-guest.md).
+- Added Facebook discovery, Videos, Reels, Posts, Paste URL, favorites, and opened-link history behind a browser-local Settings switch that defaults to off.
+- Added five publisher-linked entries and validated JSON import and export. Recommendations and the playback queue are local to the Facebook provider.
+- The earlier fresh-session browser probe was blocked by the Cloud proxy. Real guest playback remains unverified. See [the manual checklist](docs/facebook-guest.md).
 
 ## V11 Vietnamese discovery
 
