@@ -6,8 +6,8 @@ const storageKey = 'entertainment:recommendations:v1';
 const recentLimit = 180;
 const videoIdPattern = /^[\w-]{11}$/;
 
-export type RecommendationPreferences = {
-  interests: Collection[];
+export type RecommendationPreferences<Topic extends string = Collection> = {
+  interests: Topic[];
   language: LanguageFilter;
   hidden: string[];
   displayed: string[];
@@ -63,7 +63,7 @@ export function resetRecommendations(history: Video[], favorites: Video[]): Reco
   };
 }
 
-export function recordWatch(preferences: RecommendationPreferences, video: Video): RecommendationPreferences {
+export function recordWatch<Topic extends string>(preferences: RecommendationPreferences<Topic>, video: Video): RecommendationPreferences<Topic> {
   const category = video.category.slice(0, 80);
   const previous = Object.hasOwn(preferences.watchFrequency, category) ? preferences.watchFrequency[category] : 0;
   return {
@@ -73,7 +73,7 @@ export function recordWatch(preferences: RecommendationPreferences, video: Video
   };
 }
 
-export function recordDisplayed(preferences: RecommendationPreferences, videos: Video[]): RecommendationPreferences {
+export function recordDisplayed<Topic extends string>(preferences: RecommendationPreferences<Topic>, videos: Video[]): RecommendationPreferences<Topic> {
   const displayed = [...new Set([...videos.map(({ id }) => id).reverse(), ...preferences.displayed])].slice(0, recentLimit);
   if (displayed.length === preferences.displayed.length && displayed.every((id, index) => id === preferences.displayed[index])) {
     return preferences;
@@ -95,11 +95,11 @@ function seededScore(id: string, seed: number) {
   return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
 }
 
-export function rankRecommendations(
-  videos: Video[],
+export function rankRecommendations<Item extends Video>(
+  videos: Item[],
   history: Video[],
   favorites: Video[],
-  preferences: RecommendationPreferences,
+  preferences: RecommendationPreferences<string>,
   seed = 0,
   shuffle = false,
 ) {
@@ -138,7 +138,7 @@ export function rankRecommendations(
   }).sort((a, b) => Number(a.seen) - Number(b.seen) || b.score - a.score || a.video.id.localeCompare(b.video.id, 'en'));
 
   // Explore a less represented topic every fourth slot without skipping fresh results.
-  const result: Video[] = [];
+  const result: Item[] = [];
   const appearances = new Map<string, number>();
   let previousTopic = '';
   while (ordered.length) {

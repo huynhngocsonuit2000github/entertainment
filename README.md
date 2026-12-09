@@ -52,3 +52,7 @@ npm run preview
 Development uses `/`. Production builds and previews use `/entertainment/`. URLs such as `/entertainment/#search?q=music`, `/entertainment/#watch/jNQXAC9IVRw`, and `/entertainment/#shorts` support direct entry and refresh on GitHub Pages.
 
 Pull requests into `main` run CI. Pushes to `main` validate and deploy automatically. See [architecture](ARCHITECTURE.md) and the [deployment runbook](docs/deployment.md).
+
+## Experimental TikTok integration
+
+TikTok Discovery, Feed, Favorites, and URL playback are available in an opt-in build with `VITE_EXPERIMENTAL_TIKTOK=true`. The production build defaults to off. The curated TikTok catalog is empty pending signed-out playback verification. See the catalog format and the fresh-browser acceptance checklist. [TikTok verification](docs/tiktok-guest.md)
