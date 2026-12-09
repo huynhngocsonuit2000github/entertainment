@@ -1,0 +1,259 @@
+{
+  "videos": [
+    {
+      "id": "Q0J3mz3m3Wo",
+      "title": "Sự Thật Về Phim 4D 🤯 | Giải Phẫu Công Nghệ",
+      "category": "Technology",
+      "tags": [
+        "Công nghệ",
+        "Giải thích"
+      ],
+      "language": "vi",
+      "channel": "Giải Phẫu Công Nghệ",
+      "duration": "0:35",
+      "publishedAt": "2026-09-19",
+      "thumbnail": "https://i.ytimg.com/vi/Q0J3mz3m3Wo/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=Q0J3mz3m3Wo",
+      "referenceUrl": "https://github.com/topusapp/topusapp.github.io/blob/4111903d033354c7a660b137def7d6030ba880f9/content/yttrending-videos-vn-1.json"
+    },
+    {
+      "id": "koZcaQHNBPI",
+      "title": "The PS5's Price went Up so I Built a PC that Beats it",
+      "category": "Technology",
+      "tags": [
+        "Computer Hardware",
+        "PC Build"
+      ],
+      "language": "en",
+      "channel": "Linus Tech Tips",
+      "publishedAt": "2026-04-28",
+      "thumbnail": "https://i.ytimg.com/vi/koZcaQHNBPI/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=koZcaQHNBPI",
+      "referenceUrl": "https://github.com/gpsyrou/tube-virality/blob/17fe869400cde5e9846ad6355398810682b2a678/assets/historical/trending/trending_videos_GB_20260429.json"
+    },
+    {
+      "id": "E4RGVl86E2U",
+      "title": "Comparing GTA VI on Every Console",
+      "category": "Technology",
+      "tags": [
+        "Computer Hardware",
+        "Console Hardware"
+      ],
+      "language": "en",
+      "channel": "Linus Tech Tips",
+      "duration": "20:57",
+      "publishedAt": "2026-11-19",
+      "thumbnail": "https://i.ytimg.com/vi/E4RGVl86E2U/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=E4RGVl86E2U",
+      "referenceUrl": "https://github.com/gpsyrou/tube-virality/blob/17fe869400cde5e9846ad6355398810682b2a678/assets/meta/trending/trending_videos_GB_20261119.json"
+    },
+    {
+      "id": "3zgm60bXmQk",
+      "title": "What are AI agents?",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "5:57",
+      "thumbnail": "https://i.ytimg.com/vi/3zgm60bXmQk/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=3zgm60bXmQk",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "ODwF-EZo_O8",
+      "title": "Which AI agent framework to use",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "8:21",
+      "thumbnail": "https://i.ytimg.com/vi/ODwF-EZo_O8/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=ODwF-EZo_O8",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "m9lM8qqoOEA",
+      "title": "How to design good AI agents",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "5:24",
+      "thumbnail": "https://i.ytimg.com/vi/m9lM8qqoOEA/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=m9lM8qqoOEA",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "WcjAARvdL7I",
+      "title": "What Is agentic RAG?",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "7:18",
+      "thumbnail": "https://i.ytimg.com/vi/WcjAARvdL7I/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=WcjAARvdL7I",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "vieRiPRx-gI",
+      "title": "What Is the Agent Tool Use Design Pattern?",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "6:15",
+      "thumbnail": "https://i.ytimg.com/vi/vieRiPRx-gI/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=vieRiPRx-gI",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "l4TP6IyJxmQ",
+      "title": "How to deploy AI agents into production",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "5:55",
+      "thumbnail": "https://i.ytimg.com/vi/l4TP6IyJxmQ/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=l4TP6IyJxmQ",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "F5zqRV7gEag",
+      "title": "Context engineering for AI agents",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "16:48",
+      "thumbnail": "https://i.ytimg.com/vi/F5zqRV7gEag/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=F5zqRV7gEag",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "X-Dh9R3Opn8",
+      "title": "Using Agentic Protocols (MCP, A2A, and NLWeb)",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "15:09",
+      "thumbnail": "https://i.ytimg.com/vi/X-Dh9R3Opn8/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=X-Dh9R3Opn8",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "iZKkMEGBCUQ",
+      "title": "How to build effective AI agents",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "5:55",
+      "thumbnail": "https://i.ytimg.com/vi/iZKkMEGBCUQ/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=iZKkMEGBCUQ",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "V6HpE9hZEx0",
+      "title": "How to use a multi-AI agent system",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "7:04",
+      "thumbnail": "https://i.ytimg.com/vi/V6HpE9hZEx0/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=V6HpE9hZEx0",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "kPfJ2BrBCMY",
+      "title": "What Is the AI Agent Planning Design Pattern?",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "5:29",
+      "thumbnail": "https://i.ytimg.com/vi/kPfJ2BrBCMY/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=kPfJ2BrBCMY",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "QrYbHesIxpw",
+      "title": "AI Agent Memory: Building Self-Improving Agents",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "13:21",
+      "thumbnail": "https://i.ytimg.com/vi/QrYbHesIxpw/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=QrYbHesIxpw",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    },
+    {
+      "id": "His9R6gw6Ec",
+      "title": "How can AI agents improve?",
+      "category": "Technology",
+      "tags": [
+        "AI",
+        "AI Agents",
+        "Software Engineering"
+      ],
+      "language": "en",
+      "channel": "Microsoft Developer",
+      "duration": "7:13",
+      "thumbnail": "https://i.ytimg.com/vi/His9R6gw6Ec/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=His9R6gw6Ec",
+      "referenceUrl": "https://github.com/Open-Source-BD/free-learn/blob/ef88d0ba89b52bb4bb370fb74a171273cd66d13b/data/playlists/ai-agents-for-beginners-be3d10.json"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
-import { feedUrl, parseFeed, readImportedFeed, shuffleVideos } from './feed-data';
+import { feedUrl, parseFeed, readImportedFeed } from './feed-data';
+import { loadBuiltInCatalog } from './catalog';
+import type { Collection, LanguageFilter } from './catalog';
 import type { Video } from './feed-data';
 
 export const categories = {
@@ -19,7 +21,7 @@ export type Category = keyof typeof categories;
 export const regions = { VN: 'Vietnam', US: 'United States', JP: 'Japan', KR: 'South Korea' } as const;
 export type Region = keyof typeof regions;
 export type SortOrder = 'relevance' | 'date' | 'viewCount';
-export type DiscoveryQuery = { category: Category; region: Region; query: string; order: SortOrder };
+export type DiscoveryQuery = { category: Category; region: Region; query: string; order: SortOrder; language?: LanguageFilter; collection?: Collection };
 export type VideoPage = { videos: Video[]; next?: string };
 
 export function mergeVideos(...lists: Video[][]): Video[] {
@@ -44,14 +46,16 @@ export function neighbor(videos: Video[], id: string, direction: -1 | 1): Video 
 }
 
 function searchText(value: string) {
-  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/đ/g, 'd');
 }
 
 export function guestPage(pool: Video[], filter: DiscoveryQuery, cursor?: string): VideoPage {
   const terms = searchText(filter.query).trim().split(/\s+/).filter(Boolean);
   const videos = pool.filter((video) => {
     if (filter.category !== 'All' && video.category.toLowerCase() !== filter.category.toLowerCase()) return false;
-    const content = searchText([video.title, video.channel, video.category].join(' '));
+    if (filter.collection && video.collection !== filter.collection) return false;
+    if (filter.language && filter.language !== 'all' && (video.language ?? 'und') !== filter.language) return false;
+    const content = searchText([video.title, video.channel, video.category, ...(video.tags ?? [])].join(' '));
     return terms.every((term) => content.includes(term));
   });
   if (filter.order === 'date') videos.sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
@@ -67,16 +71,23 @@ export class GuestFeedService {
   async load(signal?: AbortSignal): Promise<Video[]> {
     const imported = readImportedFeed('feed');
     if (imported) return imported;
+    return this.loadBundled(signal);
+  }
+
+  async loadBundled(signal?: AbortSignal): Promise<Video[]> {
     if (this.catalog) return this.catalog;
-    const response = await fetch(feedUrl('feed'), { signal });
-    if (!response.ok) throw new Error('The curated catalog could not load.');
-    const videos = parseFeed(await response.json());
+    const videos = await loadBuiltInCatalog(signal);
     signal?.throwIfAborted();
+    if (!videos.length) throw new Error('The bundled catalog has no videos.');
     this.catalog = videos;
     return videos;
   }
 
-  async shuffle(signal: AbortSignal) {
-    return shuffleVideos(await this.load(signal));
+  async loadLegacy(signal?: AbortSignal) {
+    const response = await fetch(feedUrl('feed'), { signal });
+    if (!response.ok) throw new Error('The curated catalog could not load.');
+    const videos = parseFeed(await response.json());
+    signal?.throwIfAborted();
+    return videos;
   }
 }

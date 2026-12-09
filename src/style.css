@@ -343,3 +343,13 @@ summary { cursor: pointer; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.interest-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: .4rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: .5rem .8rem .8rem;
+}
+.interest-list legend { padding-inline: .3rem; color: var(--muted); }

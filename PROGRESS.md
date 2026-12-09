@@ -1,5 +1,11 @@
 # Progress
 
+## V11 Vietnamese discovery
+
+- Guest Home ranks the Vietnamese-first catalog from local activity and interests. Category and language filters, feedback, shuffle, refresh, and reset are available without an account.
+- Bundled collections include source references. The release tests check catalog validation, cross-collection deduplication, recommendation signals, and production asset paths.
+- Direct YouTube requests were blocked in the implementation environment. Catalog metadata is backed by recorded listings and publisher references. Current YouTube playback and availability are unverified.
+
 ## V10 discovery platform
 
 - Home opens with the curated Guest catalog. Explore, search, Watch, and the browser-local library are available without setup.

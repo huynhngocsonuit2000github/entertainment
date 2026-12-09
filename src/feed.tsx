@@ -10,13 +10,15 @@ import {
   serializeFeed,
 } from './feed-data';
 import type { Video } from './feed-data';
+import type { GuestFeedService } from './discovery-data';
 import { VideoPlayer } from './player';
 import { downloadJson } from './library-data';
 
 export function Feed({
-  shorts = false, volume, autoplay, onAutoplay, onVolume, onPlaying, actions,
+  shorts = false, guest, volume, autoplay, onAutoplay, onVolume, onPlaying, actions,
 }: {
   shorts?: boolean;
+  guest: GuestFeedService;
   volume: number;
   autoplay: boolean;
   onAutoplay: (enabled: boolean) => void;
@@ -61,11 +63,12 @@ export function Feed({
 
   const loadDefault = useCallback(
     async (signal?: AbortSignal) => {
+      if (name === 'feed') return guest.loadBundled(signal);
       const response = await fetch(feedUrl(name), { signal });
       if (!response.ok) throw new Error(`Could not load the curated catalog.`);
       return parseFeed(await response.json());
     },
-    [name],
+    [guest, name],
   );
 
   useEffect(() => {

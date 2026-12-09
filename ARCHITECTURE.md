@@ -6,7 +6,8 @@ Entertainment runs entirely in the browser. React and TypeScript implement the U
 | --- | --- |
 | `src/app.tsx`, `src/routes.ts` | Application shell, hash routes, manual player, and active playback queue |
 | `src/browse-ui.tsx`, `src/discovery.tsx` | Search and navigation, discovery views, reusable cards and grid, and the pagination observer |
-| `src/discovery-data.ts` | Guest provider, category and region mappings, filtering, pagination, and queue recommendations |
+| `src/discovery-data.ts`, `src/catalog.ts` | Guest provider, manifest and catalog validation, filtering, pagination, and Watch queue helpers |
+| `src/recommendation-data.ts`, `src/recommendation-settings.tsx` | Deterministic local ranking, exposure and feedback, preferences, and catalog import/export |
 | `src/youtube-data.ts` | Data API requests, regional category checks, video enrichment, expiry and error handling |
 | `src/watch.tsx`, `src/player.tsx` | Watch and playback queue, shared IFrame API loader, iframe lifecycle and controls |
 | `src/feed.tsx`, `src/feed-data.ts`, `src/youtube.ts` | Preserved Random Feed and Shorts, legacy catalog imports, shared video data and YouTube URL validation |
@@ -18,7 +19,11 @@ Entertainment runs entirely in the browser. React and TypeScript implement the U
 
 The default route opens Home. Hash routing supports discovery, search, Watch, and library deep links inside the Pages project entry point. Earlier links using `#manual`, `#feed`, and `#shorts` remain valid. Public catalogs use Vite's `BASE_URL`.
 
-Guest mode uses the existing feed import if available, otherwise it caches the bundled catalog in memory. It performs local keyword matching, category filtering, sorting on known metadata, shuffle, and pagination on a stable snapshot. Results are deduplicated by YouTube video ID.
+Guest mode uses the existing feed import if available. Otherwise it loads `public/catalogs/index.json` and the seven collections under the Vite base path. Bundled JSON is validated and cached in memory. Existing `feed.json` stays available for resolving metadata on legacy Watch links. Random Feed uses the active Guest catalog and Shorts keeps its separate source.
+
+Guest discovery matches words against titles, channels, categories and tags, filters by category, collection and language, and paginates a stable list. Guest Home ranks unseen results first, learns from watch and favorite evidence and topic choices, and reserves every fourth position for a less represented topic when an equally fresh candidate is available. Shuffle uses a seeded ordering. The list keeps its ranking while further pages load. Refresh rebuilds it using the latest local signals. Not Interested hides that ID from local discovery. IDs are unique across bundled collections and custom uploads.
+
+Interests, language, recent impressions, category watch counts, and hidden IDs are saved under `entertainment:recommendations:v1`. The player reports watch activity once when an attempt starts playing. Reset clears the profile and ignores pre-reset library signals until new activity occurs. The separate personal library stays readable and exportable.
 
 Live mode requests regional popular charts and falls back to a category search when a chart is unavailable. Explicit keyword searches use `search.list` with the video type and embedding filter, then enrich IDs in a batched `videos.list` request while preserving search order. In categories the app validates regional assignability via `videoCategories.list`. Video details exclude non-embeddable, private, and known region-restricted items. Unknown playback restrictions are reported by the player. Bounded in-memory caches save repeat requests. The discovery screen debounces submitted queries, cancels superseded requests, and uses the provider's pagination cursor. A request in flight is guarded against duplicate loading.
 

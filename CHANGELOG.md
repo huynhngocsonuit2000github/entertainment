@@ -1,5 +1,12 @@
 # Changelog
 
+## 11.0.0
+
+- Added Vietnamese-first Guest recommendations from locally stored activity, interests, and feedback.
+- Split the bundled catalog into seven collections and retained the video source and metadata references.
+- Added local language filtering, Not Interested, separate Shuffle and Refresh controls, recommendation reset, and custom catalog import and export.
+- Preserved Watch, Random Feed, Shorts, manual playback, the personal library, and optional live YouTube discovery.
+
 ## 10.0.0
 
 - Added discovery-first Home and Explore, category and region controls, paginated search, and Guest and optional live YouTube sources.

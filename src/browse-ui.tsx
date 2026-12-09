@@ -26,6 +26,7 @@ const glyphs = {
   shuffle: 'M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 5-5m3-5c1-1 2-2 4-2h3m-4-4 4 4-4 4',
   refresh: 'M20 10a8 8 0 1 0-1 8m1-14v6h-6',
   play: 'm9 5 12 7-12 7Z',
+  hide: 'M4 4l16 16M3 12s3-6 9-6c2 0 4 1 6 2m3 4s-3 6-9 6c-2 0-4-1-6-2',
   close: 'm6 6 12 12M18 6 6 18',
   arrow: 'M4 12h15m-6-6 6 6-6 6',
 } as const;
@@ -113,7 +114,7 @@ export function CategoryBar({ route }: { route: Route }) {
     <nav className="category-bar" aria-label="Video categories">
       {(Object.keys(categories) as Category[]).map((name) => (
         <a key={name} aria-current={route.category === name ? 'page' : undefined}
-          href={browseHref(route.page, name, route.query, route.order)}>{name}</a>
+          href={browseHref(route.page, name, route.query, route.order, route.collection)}>{name}</a>
       ))}
     </nav>
   );

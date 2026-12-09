@@ -128,6 +128,7 @@ function PlayerAttempt({
   }
   useEffect(() => {
     let active = true;
+    let reportedPlaying = false;
     const embed = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
     embed.search = new URLSearchParams({
       enablejsapi: '1',
@@ -164,7 +165,10 @@ function PlayerAttempt({
             },
             onStateChange: (e) => {
               if (active && e.data === 0) ended.current?.();
-              if (active && e.data === 1) playing.current?.();
+              if (active && e.data === 1 && !reportedPlaying) {
+                reportedPlaying = true;
+                playing.current?.();
+              }
               if (active)
                 setStatus(
                   (

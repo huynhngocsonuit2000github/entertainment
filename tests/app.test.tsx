@@ -10,6 +10,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../src/app';
+import { catalogIndexUrl, collections } from '../src/catalog';
 import { readImportedFeed } from '../src/feed-data';
 import { readLibrary, saveLibrary, savePersonalKey } from '../src/library-data';
 
@@ -47,9 +48,18 @@ function jsonFile(name: string, content: string) {
   return Object.assign(file, { text: async () => content });
 }
 
-const fetchFeed = vi.fn(
-  async () => new Response(JSON.stringify({ videos: feed })),
-);
+const fetchFeed = vi.fn(async (input?: string) => {
+  if (input === catalogIndexUrl) return Response.json({ collections: Object.keys(collections) });
+  if (input === '/shorts.json' || input === '/feed.json') return Response.json({ videos: feed });
+  if (input === '/catalogs/vietnamese-music.json') {
+    return Response.json({ videos: feed.map((video, index) => ({
+      ...video, channel: 'Test channel', language: index === 0 ? 'vi' : 'en',
+      tags: ['test'], sourceUrl: `https://www.youtube.com/watch?v=${video.id}`,
+      thumbnail: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`,
+    })) });
+  }
+  return Response.json({ videos: [] });
+});
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/entertainment/');
@@ -71,7 +81,7 @@ it('navigates the queue, handles auto-advance, and filters by category', async (
   window.history.replaceState(null, '', '/entertainment/#feed');
   render(<App />);
   await screen.findByRole('heading', { name: 'First track' });
-  expect(fetchFeed).toHaveBeenCalledWith('/feed.json', expect.anything());
+  expect(fetchFeed).toHaveBeenCalledWith(catalogIndexUrl, expect.anything());
 
   await user.click(screen.getByRole('button', { name: /Previous/ }));
   screen.getByRole('heading', { name: 'A short' });
@@ -151,7 +161,7 @@ it('rejects invalid JSON, restores an imported library after remount, and resets
   view.unmount();
   render(<App />);
   await screen.findByRole('heading', { name: 'Imported clip' });
-  expect(fetchFeed).toHaveBeenCalledTimes(1);
+  expect(fetchFeed).not.toHaveBeenCalled();
   await user.click(
     screen.getByRole('button', { name: 'Restore bundled catalog' }),
   );
@@ -162,8 +172,8 @@ it('rejects invalid JSON, restores an imported library after remount, and resets
 it('opens Guest mode at Home, searches locally, and opens a dedicated Watch page', async () => {
   const user = userEvent.setup();
   render(<App />);
-  await screen.findByRole('heading', { name: 'Discover more' });
-  screen.getByText('Guest mode · Curated videos');
+  await screen.findByRole('heading', { name: 'More for you' });
+  screen.getByText('Guest mode · Recommendations from this browser');
   await user.type(screen.getByRole('searchbox'), 'track');
   await user.click(screen.getByRole('button', { name: 'Search' }));
   await screen.findByRole('heading', { name: 'Results for “track”' });
@@ -195,7 +205,7 @@ it('opens Guest mode at Home, searches locally, and opens a dedicated Watch page
 it('refines discovery by category and shows local search suggestions that can be cleared', async () => {
   const user = userEvent.setup();
   render(<App />);
-  await screen.findByRole('heading', { name: 'Discover more' });
+  await screen.findByRole('heading', { name: 'More for you' });
   const input = screen.getByRole('searchbox');
   await user.type(input, 'track{enter}');
   await screen.findByRole('heading', { name: 'Results for “track”' });
@@ -224,7 +234,7 @@ it.each([
   savePersonalKey('test-key');
   window.history.replaceState(null, '', '/entertainment/#search?q=track');
   const api = vi.fn(async () => Response.json({ error: { errors: [{ reason }] } }, { status }));
-  vi.stubGlobal('fetch', async (input: string) => input.startsWith('https://') ? api() : fetchFeed());
+  vi.stubGlobal('fetch', async (input: string) => input.startsWith('https://') ? api() : fetchFeed(input));
   render(<App />);
   expect(api).not.toHaveBeenCalled();
   await screen.findByText(message);
@@ -254,4 +264,44 @@ it('cancels a running API search when another submitted search replaces it', asy
   await user.type(input, 'second{enter}');
   await screen.findByRole('heading', { name: 'No videos found' });
   expect(first.mock.calls[0][0].aborted).toBe(true);
+});
+
+it('persists interests, language and Not Interested feedback and can reset recommendations', async () => {
+  const user = userEvent.setup();
+  const view = render(<App />);
+  await screen.findByRole('heading', { name: 'More for you' });
+  await user.selectOptions(screen.getByLabelText('Language'), 'vi');
+  await screen.findByRole('heading', { name: 'First track' });
+  expect(screen.queryByRole('heading', { name: 'Second track' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Not interested in First track' }));
+  await screen.findByRole('heading', { name: 'No videos in this category' });
+
+  view.unmount();
+  render(<App />);
+  await screen.findByRole('heading', { name: 'No videos in this category' });
+  expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe('vi');
+  await user.click(screen.getByRole('link', { name: 'Open settings' }));
+  await screen.findByRole('heading', { name: 'Recommendations' });
+  await user.click(screen.getByRole('checkbox', { name: 'Vietnamese music' }));
+  expect((screen.getByRole('checkbox', { name: 'Vietnamese music' }) as HTMLInputElement).checked).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Reset recommendations' }));
+  expect((screen.getByRole('checkbox', { name: 'Vietnamese music' }) as HTMLInputElement).checked).toBe(false);
+  await user.click(screen.getByRole('link', { name: 'Home' }));
+  await screen.findByRole('heading', { name: 'First track' });
+  expect((screen.getByLabelText('Language') as HTMLSelectElement).value).toBe('all');
+});
+
+it('imports a custom catalog in Settings and uses it in Guest discovery', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/entertainment/#settings');
+  render(<App />);
+  await user.upload(screen.getByLabelText('Import video catalog'),
+    jsonFile('custom.json', JSON.stringify([{ id: 'p90V7QNJuX8', title: 'Conan custom catalog', category: 'Entertainment' }])));
+  await screen.findByText('Imported 1 video into Guest discovery and Random Feed.');
+  expect(readImportedFeed('feed')?.[0].id).toBe('p90V7QNJuX8');
+  await user.click(screen.getByRole('link', { name: 'Home' }));
+  await screen.findByRole('heading', { name: 'Conan custom catalog' });
+  await user.click(screen.getByRole('link', { name: 'Open settings' }));
+  await user.click(screen.getByRole('button', { name: 'Restore bundled catalog' }));
+  expect(readImportedFeed('feed')).toBeNull();
 });
