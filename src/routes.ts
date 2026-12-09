@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react';
+import { tiktokEnabled } from './tiktok-data';
 import { collections } from './catalog';
 import type { Collection } from './catalog';
 import { categories } from './discovery-data';
 import type { Category, SortOrder } from './discovery-data';
 
 const pages = ['home', 'explore', 'shorts', 'history', 'favorites', 'playlists', 'manual', 'settings', 'feed'] as const;
-export type Page = typeof pages[number] | 'search' | 'watch';
+const tiktokPages = ['tiktok-discovery', 'tiktok-feed', 'tiktok-favorites', 'tiktok-manual'] as const;
+export type TikTokPage = typeof tiktokPages[number];
+export const isTikTokPage = (page: string): page is TikTokPage => tiktokPages.some((item) => item === page);
+export type Page = typeof pages[number] | 'search' | 'watch' | TikTokPage;
 export type Route = { page: Page; category: Category; query: string; order: SortOrder; collection?: Collection; id?: string };
 
 export function readRoute(hash: string): Route {
@@ -16,7 +20,7 @@ export function readRoute(hash: string): Route {
   const order = params.get('order');
   const id = path?.match(/^watch\/([\w-]{11})$/)?.[1];
   const page = id ? 'watch' : path === 'search' ? 'search' :
-    pages.find((name) => name === path) ?? 'home';
+    isTikTokPage(path) && tiktokEnabled() ? path : pages.find((name) => name === path) ?? 'home';
   return {
     page, id,
     collection: collection && Object.hasOwn(collections, collection) ? collection as Collection : undefined,

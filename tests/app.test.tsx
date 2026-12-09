@@ -219,7 +219,7 @@ it('refines discovery by category and shows local search suggestions that can be
 
 it('navigates the vertical Shorts queue with a scroll gesture', async () => {
   window.history.replaceState(null, '', '/entertainment/#shorts');
-  const view = render(<App />);
+  const view = await act(async () => render(<App />));
   await screen.findByRole('heading', { name: 'First track' });
   fireEvent.wheel(view.container.querySelector('.shorts-stage')!, { deltaY: 90 });
   await screen.findByRole('heading', { name: 'Second track' });
