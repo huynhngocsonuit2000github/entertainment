@@ -5,7 +5,7 @@ import { waitFor } from '@testing-library/react';
 import { JSDOM } from 'jsdom';
 import { preview } from 'vite';
 
-test('the Vite production preview serves the Pages entry point, assets, and both feeds', async () => {
+test('the Vite production preview serves the Pages entry point, assets, and each catalog', async () => {
   const { httpServer } = await preview({
     preview: { host: '127.0.0.1', port: 0 },
   });
@@ -17,6 +17,21 @@ test('the Vite production preview serves the Pages entry point, assets, and both
     const page = await fetch(new URL('#shorts', base));
     assert.equal(page.status, 200);
     const html = await page.text();
+
+    assert.match(html, /<meta name="entertainment-version" content="11"/);
+    const catalogIndex = await fetch(new URL('catalogs/index.json', base));
+    assert.equal(catalogIndex.status, 200);
+    const { collections } = await catalogIndex.json();
+    const data = await Promise.all(collections.map(async (name) => {
+      const response = await fetch(new URL(`catalogs/${name}.json`, base));
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /application\/json/);
+      const { videos } = await response.json();
+      assert.ok(videos.length > 0);
+      return videos;
+    }));
+    const bundledVideos = data.flat();
+    assert.equal(new Set(bundledVideos.map(({ id }) => id)).size, bundledVideos.length);
 
     const references = [
       ...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g),
@@ -51,13 +66,15 @@ test('the Vite production preview serves the Pages entry point, assets, and both
     window.eval(script);
 
     const container = window.document.documentElement;
-    await waitFor(() => assert.deepEqual(requested, ['/entertainment/feed.json']), { container });
-    await waitFor(() => assert.equal(window.document.querySelector('.featured h1')?.textContent,
-      'Rick Astley – Never Gonna Give You Up', window.document.querySelector('main')?.textContent), { container });
+    await waitFor(() => assert.ok(bundledVideos.some(({ title }) =>
+      title === window.document.querySelector('.featured h1')?.textContent),
+      window.document.querySelector('main')?.textContent), { container });
+    assert.deepEqual(requested, [
+      '/entertainment/catalogs/index.json',
+      ...collections.map((name) => `/entertainment/catalogs/${name}.json`),
+    ]);
     window.location.hash = 'shorts';
-    await waitFor(() => assert.deepEqual(requested, [
-      '/entertainment/feed.json', '/entertainment/shorts.json',
-    ]), { container });
+    await waitFor(() => assert.equal(requested.at(-1), '/entertainment/shorts.json'), { container });
 
     await waitFor(() => assert.equal(window.document.querySelector('.shorts-page h1')?.textContent, 'YouTube Shorts'),
       { container });
@@ -65,6 +82,12 @@ test('the Vite production preview serves the Pages entry point, assets, and both
     await waitFor(() => assert.equal(window.document.querySelector('.watch-main h1')?.textContent, 'Me at the zoo'),
       { container });
     assert.match(window.document.querySelector('.watch-main iframe')?.src ?? '', /youtube\.com\/embed\/jNQXAC9IVRw/);
+
+    assert.equal(requested.at(-1), '/entertainment/feed.json');
+
+    const current = bundledVideos[0];
+    window.location.hash = `watch/${current.id}`;
+    await waitFor(() => assert.equal(window.document.querySelector('.watch-main h1')?.textContent, current.title), { container });
 
     for (const name of ['feed', 'shorts']) {
       const response = await fetch(new URL(`${name}.json`, base));

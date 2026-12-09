@@ -60,11 +60,17 @@ export function Watch({
   useEffect(() => {
     if (context.length > 1) return;
     const controller = new AbortController();
-    guest.load(controller.signal).then((videos) => {
-      if (!controller.signal.aborted) setCurated(videos);
+    guest.load(controller.signal).catch(() => []).then(async (videos) => {
+      if (controller.signal.aborted) return;
+      setCurated(videos);
+      if (!videos.some((video) => video.id === id) && !known) {
+        const legacy = await guest.loadLegacy(controller.signal);
+        const match = legacy.find((video) => video.id === id);
+        if (match && !controller.signal.aborted) setCurated(mergeVideos(videos, [match]));
+      }
     }).catch(() => undefined);
     return () => controller.abort();
-  }, [context.length, guest]);
+  }, [context.length, guest, id, known]);
 
   useEffect(() => {
     if (!live || known?.channel) return;

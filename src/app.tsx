@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon, PlaylistDialog, SearchBar, Sidebar } from './browse-ui';
 import { Discovery } from './discovery';
+import { readRecommendations, recordDisplayed, recordWatch, resetRecommendations, saveRecommendations } from './recommendation-data';
+import { RecommendationSettings } from './recommendation-settings';
 import { GuestFeedService, recommendations } from './discovery-data';
 import { Feed } from './feed';
 import type { Video } from './feed-data';
@@ -66,6 +68,8 @@ export function App() {
   const [fallback, setFallback] = useState('');
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [recommendation, setRecommendation] = useState(readRecommendations);
+  const [recommendationStorageAvailable, setRecommendationStorageAvailable] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [shuffle, setShuffle] = useState(false);
   const [queue, setQueue] = useState<Video[]>([]);
@@ -75,6 +79,9 @@ export function App() {
   const liveService = useMemo(() => key ? new YouTubeDataService(key) : undefined, [key]);
   const live = preferences.live && !fallback ? liveService : undefined;
 
+  useEffect(() => {
+    setRecommendationStorageAvailable(saveRecommendations(recommendation));
+  }, [recommendation]);
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme;
   }, [preferences.theme]);
@@ -93,7 +100,7 @@ export function App() {
   }, [mobileOpen]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [route.page, route.id, route.query, route.category, route.order]);
+  }, [route.page, route.id, route.query, route.category, route.order, route.collection]);
 
   function update(changes: Partial<Preferences>) {
     if (changes.live || changes.region) setFallback('');
@@ -106,9 +113,9 @@ export function App() {
     update({ live: value ? true : Boolean(configuredKey(value)) && preferences.live });
     return saved;
   }
-  function refreshFeed() {
+  function refreshFeed(shuffled = false) {
     live?.clearCache();
-    setShuffle(!live);
+    setShuffle(shuffled && !live);
     setRefresh((value) => value + 1);
   }
   function search(query: string) {
@@ -116,13 +123,21 @@ export function App() {
       ...state, searches: [query, ...state.searches.filter((term) => term.toLowerCase() !== query.toLowerCase())].slice(0, 20),
     }));
     const category = route.page === 'home' || route.page === 'explore' || route.page === 'search' ? route.category : 'All';
-    window.location.hash = browseHref('search', category, query);
+    window.location.hash = browseHref('search', category, query, 'relevance', route.collection);
     setMobileOpen(false);
   }
 
   const onPlaying = useCallback((video: Video) => {
     setLibrary((state) => rememberVideo(state, video));
+    setRecommendation((state) => recordWatch(state, video));
   }, [setLibrary]);
+  const onPresented = useCallback((videos: Video[]) => {
+    if (videos.length) setRecommendation((state) => recordDisplayed(state, videos));
+  }, []);
+  function notInterested(video: Video) {
+    setRecommendation((state) => state.hidden.includes(video.id) ? state : { ...state, hidden: [...state.hidden, video.id] });
+    setToast('Video hidden from Guest discovery.');
+  }
   function selectVideo(video: Video, nextQueue: Video[]) {
     setQueue(nextQueue);
     window.location.hash = watchHref(video.id);
@@ -139,7 +154,12 @@ export function App() {
       <>
         <button className="icon-button favorite" aria-label={saved ? `Remove ${video.title} from favorites` : `Add ${video.title} to favorites`}
           title={saved ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={saved}
-          onClick={() => setLibrary((state) => toggleFavorite(state, video))}>
+          onClick={() => {
+            setLibrary((state) => toggleFavorite(state, video));
+            if (recommendation.favoritesBaseline.includes(video.id)) {
+              setRecommendation((state) => ({ ...state, favoritesBaseline: state.favoritesBaseline.filter((id) => id !== video.id) }));
+            }
+          }}>
           <Icon name="heart" />
         </button>
         <button className="icon-button" aria-label={`Add ${video.title} to playlist`} title="Add to playlist" onClick={() => setPlaylistVideo(video)}>
@@ -190,11 +210,14 @@ export function App() {
       <Sidebar route={route} onNavigate={() => setMobileOpen(false)} />
       {mobileOpen && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <main id="content" className="main-content" tabIndex={-1}>
-        {!storageAvailable && <p className="notice" role="status">This browser cannot save your library changes.</p>}
+        {(!storageAvailable || !recommendationStorageAvailable) && <p className="notice" role="status">This browser cannot save some changes.</p>}
         {(route.page === 'home' || route.page === 'explore' || route.page === 'search') && (
-          <Discovery key={JSON.stringify([route, preferences.region, refresh, Boolean(live)])}
+          <Discovery key={JSON.stringify([route, preferences.region, refresh, Boolean(live), recommendation.language])}
             route={route} region={preferences.region} guest={guest} live={live} fallback={fallback}
-            onLiveFailure={setFallback} onRefresh={refreshFeed} onRegion={(region) => update({ region })} onRetryLive={() => {
+            recommendation={recommendation} history={library.history} favorites={library.favorites} seed={refresh}
+            onPresented={onPresented} onNotInterested={notInterested}
+            onLanguage={(language) => setRecommendation((state) => ({ ...state, language }))}
+            onShuffle={() => refreshFeed(true)} onLiveFailure={setFallback} onRefresh={() => refreshFeed()} onRegion={(region) => update({ region })} onRetryLive={() => {
               liveService?.clearCache();
               setFallback('');
               setShuffle(false);
@@ -206,7 +229,7 @@ export function App() {
             onAutoplay={(autoplay) => update({ autoplay })} onSelect={selectVideo} actions={actions} />
         )}
         {(route.page === 'feed' || route.page === 'shorts') && (
-          <Feed key={route.page} shorts={route.page === 'shorts'} {...playback}
+          <Feed key={route.page} shorts={route.page === 'shorts'} guest={guest} {...playback}
             autoplay={preferences.autoplay} onAutoplay={(autoplay) => update({ autoplay })} actions={actions} />
         )}
         {route.page === 'manual' && <Manual {...playback} />}
@@ -214,7 +237,13 @@ export function App() {
           <LibraryPage key={route.page} page={route.page} library={library} setLibrary={setLibrary} actions={actions} onWatch={watch} />
         )}
         {route.page === 'settings' && (
-          <Settings library={library} setLibrary={setLibrary} preferences={preferences} update={update} personalKey={personalKey} onKey={onKey} />
+          <Settings library={library} setLibrary={setLibrary} preferences={preferences} update={update} personalKey={personalKey} onKey={onKey}>
+            <RecommendationSettings preferences={recommendation} update={setRecommendation} guest={guest}
+              reset={() => {
+                setRecommendation(resetRecommendations(library.history, library.favorites));
+                setShuffle(false);
+              }} />
+          </Settings>
         )}
       </main>
       {playlistVideo && (

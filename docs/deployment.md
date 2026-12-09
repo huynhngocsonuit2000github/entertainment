@@ -18,7 +18,7 @@ The deploy job requests `pages: write` and `id-token: write`. It uses the `githu
 ## Verify a release
 
 1. Open **Actions → Deploy GitHub Pages**, select the run for the deployed commit, and confirm that both jobs succeeded.
-2. Open the production site. Confirm that its JavaScript and CSS load under `/entertainment/assets/` and that `feed.json` and `shorts.json` return JSON from the same project path.
+2. Open the production site. Confirm that its JavaScript and CSS load under `/entertainment/assets/` and that `catalogs/index.json`, all files it lists, `feed.json`, and `shorts.json` return JSON from the same project path.
 3. Open `/entertainment/#watch/jNQXAC9IVRw` and `/entertainment/#shorts`, then refresh each route. Confirm the Watch and Shorts pages reopen on the same project path.
 4. To verify real playback, start a known embeddable video and observe playback in the IFrame. For live discovery, enable it in Settings with an authorized key and submit a keyword search.
 

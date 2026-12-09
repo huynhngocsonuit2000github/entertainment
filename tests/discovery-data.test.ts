@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { catalogIndexUrl, collections } from '../src/catalog';
 import { GuestFeedService, guestPage, mergeVideos, neighbor, recommendations } from '../src/discovery-data';
 import type { DiscoveryQuery } from '../src/discovery-data';
 import type { Video } from '../src/feed-data';
@@ -19,16 +20,24 @@ afterEach(() => {
 
 describe('curated discovery', () => {
   it('loads and caches the catalog, preferring existing imports', async () => {
-    const fetchCatalog = vi.fn(async () => Response.json({ videos: [track, game, track] }));
+    const published = [track, game].map((video) => ({
+      ...video, channel: 'Test channel', language: 'vi', tags: ['test'],
+      thumbnail: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`,
+      sourceUrl: `https://www.youtube.com/watch?v=${video.id}`,
+    }));
+    const fetchCatalog = vi.fn(async (input: string) => {
+      if (input === catalogIndexUrl) return Response.json({ collections: Object.keys(collections) });
+      return Response.json({ videos: input.endsWith('/vietnamese-music.json') ? published : [] });
+    });
     vi.stubGlobal('fetch', fetchCatalog);
     const guest = new GuestFeedService();
-    expect(await guest.load(signal())).toEqual([track, game]);
-    expect(await guest.load(signal())).toEqual([track, game]);
-    expect(fetchCatalog).toHaveBeenCalledOnce();
+    expect((await guest.load(signal())).map(({ id }) => id)).toEqual([track.id, game.id]);
+    expect((await guest.load(signal())).map(({ id }) => id)).toEqual([track.id, game.id]);
+    expect(fetchCatalog).toHaveBeenCalledTimes(1 + Object.keys(collections).length);
     saveImportedFeed('feed', [travel]);
     expect(await guest.load(signal())).toEqual([travel]);
     saveImportedFeed('feed', null);
-    expect(await guest.load(signal())).toEqual([track, game]);
+    expect((await guest.load(signal())).map(({ id }) => id)).toEqual([track.id, game.id]);
   });
 
   it('matches query tokens and region-independent categories and sorts known metadata', () => {

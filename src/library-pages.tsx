@@ -100,13 +100,14 @@ export function LibraryPage({ page, library, setLibrary, actions, onWatch }: {
   );
 }
 
-export function Settings({ library, setLibrary, preferences, update, personalKey, onKey }: {
+export function Settings({ library, setLibrary, preferences, update, personalKey, onKey, children }: {
   library: Library;
   setLibrary: SetLibrary;
   preferences: Preferences;
   update: (changes: Partial<Preferences>) => void;
   personalKey: string;
   onKey: (key: string) => boolean;
+  children?: ReactNode;
 }) {
   const [key, setKey] = useState(personalKey);
   const [notice, setNotice] = useState('');
@@ -160,6 +161,7 @@ export function Settings({ library, setLibrary, preferences, update, personalKey
         {personalKey && <button onClick={() => { setKey(''); setNotice(onKey('') ? 'Personal API key removed.' : 'The key could not be removed from browser storage.'); }}>Remove personal key</button>}
         <p>Keys are visible to browsers. Restrict your key to this website and YouTube Data API v3 in Google Cloud.</p>
       </section>
+      {children}
       <section className="panel">
         <h2>Appearance and playback</h2>
         <label className="inline-field">Theme

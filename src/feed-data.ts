@@ -10,6 +10,10 @@ export type Video = {
   publishedAt?: string;
   thumbnail?: string;
   description?: string;
+  collection?: string;
+  tags?: string[];
+  language?: string;
+  sourceUrl?: string;
   metadataExpiresAt?: number;
 };
 export type FeedName = 'feed' | 'shorts';
@@ -25,7 +29,7 @@ export function parseFeed(data: unknown): Video[] {
     const item = typeof entry === 'string' ? { id: entry } : entry;
     if (!item || typeof item !== 'object') continue;
 
-    const { id: rawId, url, title, category, channel, duration, views, publishedAt, thumbnail, description, metadataExpiresAt } = item as Record<string, unknown>;
+    const { id: rawId, url, title, category, channel, duration, views, publishedAt, thumbnail, description, collection, tags, language, sourceUrl, metadataExpiresAt } = item as Record<string, unknown>;
     const input =
       typeof rawId === 'string' ? rawId : typeof url === 'string' ? url : '';
     const id = /^[\w-]{11}$/.test(input) ? input : getVideoId(input);
@@ -46,6 +50,11 @@ export function parseFeed(data: unknown): Video[] {
           Number.isFinite(Date.parse(publishedAt)) && { publishedAt }),
         ...(typeof thumbnail === 'string' &&
           /^https:\/\/i\.ytimg\.com\//.test(thumbnail) && { thumbnail }),
+        ...(typeof collection === 'string' && collection.trim() && { collection }),
+        ...(Array.isArray(tags) && { tags: [...new Set(tags.filter((tag): tag is string =>
+          typeof tag === 'string' && Boolean(tag.trim())).map((tag) => tag.trim()))] }),
+        ...(typeof language === 'string' && /^[a-z]{2,3}$/.test(language) && { language }),
+        ...(typeof sourceUrl === 'string' && getVideoId(sourceUrl) === id && { sourceUrl }),
         ...(typeof description === 'string' && description && { description }),
         ...(typeof metadataExpiresAt === 'number' && metadataExpiresAt > Date.now() && { metadataExpiresAt }),
       });
