@@ -15,6 +15,7 @@ export function FacebookPlayer({ item }: { item: FacebookItem }) {
 function FacebookFrame({ item, retry }: { item: FacebookItem; retry: () => void }) {
   const [status, setStatus] = useState<FrameStatus>(() => navigator.onLine === false ? 'offline' : 'loading');
   const frame = useRef<HTMLIFrameElement>(null);
+  const [frameLoaded, setFrameLoaded] = useState(false);
   const post = item.kind === 'post';
 
   useEffect(() => {
@@ -42,7 +43,7 @@ function FacebookFrame({ item, retry }: { item: FacebookItem; retry: () => void 
           <iframe ref={frame} title={`Facebook embed for ${item.title}`} src={facebookEmbedUrl(item)}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
-            onLoad={() => setStatus((value) => value === 'loading' ? 'loaded' : value)} />
+            onLoad={() => { setFrameLoaded(true); setStatus((value) => value === 'loading' ? 'loaded' : value); }} />
         </div>
       )}
       {status === 'loading' && <p role="status">Loading Facebook embed…</p>}
@@ -57,6 +58,12 @@ function FacebookFrame({ item, retry }: { item: FacebookItem; retry: () => void 
         <button type="button" onClick={retry}>Retry embed</button>
         <a className="secondary" href={item.url} target="_blank" rel="noopener noreferrer">Open on Facebook</a>
       </div>
+      <details className="panel">
+        <summary>Player diagnostics</summary>
+        <p>Frame status: {status}. Browser load event: {frameLoaded ? "observed" : "not observed"}.</p>
+        <p>Initialization timeout: {facebookPlayerTimeout / 1000} seconds. Playback and guest login status cannot be observed from this cross-origin frame.</p>
+        <p>A timeout does not identify whether the network, provider, or browser caused the failure.</p>
+      </details>
       <p className="subtle">Private, removed, or restricted content may be unavailable to guests.</p>
     </div>
   );
