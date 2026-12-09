@@ -1,5 +1,10 @@
 # Progress
 
+## YouTube playback recovery
+
+- The official embed loads independently of the API script used by the external controls. A failed or stalled player provides a retry and a direct link to the current video.
+- Regression tests cover the embed URL, API failure, retry, and a player that never reports readiness.
+
 ## Initial import
 
 - Baseline: `personal-media-player-v8.zip`. Its package declares `8.0.0`, and the interface displays V8.

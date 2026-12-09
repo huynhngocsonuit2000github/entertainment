@@ -15,10 +15,16 @@ vi.mock('../src/player', () => ({
   VideoPlayer: ({
     videoId,
     onEnded,
+    autoplay,
   }: {
     videoId: string;
     onEnded?: () => void;
-  }) => <button onClick={onEnded}>Mock player {videoId}</button>,
+    autoplay?: boolean;
+  }) => (
+    <button onClick={onEnded} data-autoplay={autoplay}>
+      Mock player {videoId}
+    </button>
+  ),
 }));
 
 const feed = [
@@ -89,9 +95,14 @@ it('restores Shorts from the hash and supports keyboard navigation and the manua
   await user.click(screen.getByRole('button', { name: /Phát/ }));
   expect(screen.getByRole('alert').textContent).toMatch(/không hợp lệ/);
   await user.clear(input);
-  await user.type(input, 'https://youtu.be/dQw4w9WgXcQ');
+  await user.type(
+    input,
+    'https://www.youtube.com/watch?v=cHzyHbwmtXU&list=RDcHzyHbwmtXU&start_radio=1',
+  );
   await user.click(screen.getByRole('button', { name: /Phát/ }));
-  screen.getByRole('button', { name: /Mock player dQw4w9WgXcQ/ });
+  expect(
+    screen.getByRole('button', { name: 'Mock player cHzyHbwmtXU' }).dataset.autoplay,
+  ).toBe('true');
 
   act(() => {
     window.history.replaceState(null, '', '/entertainment/#feed');

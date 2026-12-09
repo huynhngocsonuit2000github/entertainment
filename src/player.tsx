@@ -9,10 +9,8 @@ type Player = {
 type PlayerEvent = { target: Player; data: number };
 type YouTube = {
   Player: new (
-    element: HTMLElement,
+    element: HTMLIFrameElement,
     options: {
-      videoId: string;
-      playerVars: Record<string, string | number>;
       events: {
         onReady: (event: PlayerEvent) => void;
         onStateChange: (event: PlayerEvent) => void;
@@ -72,17 +70,31 @@ const errors: Record<number, string> = {
   150: 'Chủ video không cho phép nhúng.',
   153: 'Thiếu Referer hoặc thông tin nhận diện ứng dụng.',
 };
-export function VideoPlayer({
-  videoId,
-  autoplay = false,
-  onEnded,
-  vertical = false,
-}: {
+type VideoPlayerProps = {
   videoId: string;
   autoplay?: boolean;
   onEnded?: () => void;
   vertical?: boolean;
-}) {
+};
+
+export function VideoPlayer(props: VideoPlayerProps) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <PlayerAttempt
+      key={`${props.videoId}-${Boolean(props.autoplay)}-${attempt}`}
+      {...props}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
+  );
+}
+
+function PlayerAttempt({
+  videoId,
+  autoplay = false,
+  onEnded,
+  vertical = false,
+  onRetry,
+}: VideoPlayerProps & { onRetry: () => void }) {
   const ended = useRef(onEnded);
   useEffect(() => {
     ended.current = onEnded;
@@ -95,24 +107,31 @@ export function VideoPlayer({
   const [volume, setVolume] = useState(100);
   useEffect(() => {
     let active = true;
-    const element = document.createElement('div');
-    host.current?.appendChild(element);
+    const embed = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
+    embed.search = new URLSearchParams({
+      enablejsapi: '1',
+      origin: window.location.origin,
+      playsinline: '1',
+      autoplay: autoplay ? '1' : '0',
+    }).toString();
+    const iframe = document.createElement('iframe');
+    iframe.title = 'Trình phát YouTube';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.src = embed.href;
+    // Start the native player even if the separate control script is unavailable.
+    host.current?.appendChild(iframe);
     const timer = window.setTimeout(() => {
-      if (active)
-        setError(
-          'Player không phản hồi. Kiểm tra Network và quyền truy cập YouTube.',
-        );
+      if (active) {
+        setStatus('Trình phát không phản hồi');
+        setError('Hãy thử tải lại trình phát hoặc mở video trên YouTube.');
+      }
     }, 25000);
     loadApi()
       .then((api) => {
         if (!active) return;
-        player.current = new api.Player(element, {
-          videoId,
-          playerVars: {
-            playsinline: 1,
-            origin: window.location.origin,
-            autoplay: autoplay ? 1 : 0,
-          },
+        player.current = new api.Player(iframe, {
           events: {
             onReady: (e) => {
               if (!active) return;
@@ -141,7 +160,8 @@ export function VideoPlayer({
             onError: (e) => {
               if (active) {
                 clearTimeout(timer);
-                setStatus('Lỗi playback');
+                setReady(false);
+                setStatus('Lỗi phát video');
                 setError(
                   `YouTube error ${e.data}: ${errors[e.data] ?? 'Lỗi không xác định.'}`,
                 );
@@ -153,8 +173,8 @@ export function VideoPlayer({
       .catch((e) => {
         if (active) {
           clearTimeout(timer);
-          setStatus('Lỗi tải API');
-          setError(String(e.message ?? e));
+          setStatus('Điều khiển ngoài video chưa khả dụng');
+          setError(`${String(e.message ?? e)} Hãy dùng nút phát trong khung video hoặc mở trên YouTube.`);
         }
       });
     return () => {
@@ -162,7 +182,7 @@ export function VideoPlayer({
       clearTimeout(timer);
       player.current?.destroy();
       player.current = null;
-      element.remove();
+      iframe.remove();
     };
   }, [videoId, autoplay]);
   return (
@@ -202,6 +222,15 @@ export function VideoPlayer({
           />{' '}
           {volume}%
         </label>
+        {error && <button onClick={onRetry}>Tải lại trình phát</button>}
+        <a
+          className="watch-link"
+          href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Xem trên YouTube
+        </a>
       </div>
     </>
   );
