@@ -40,7 +40,7 @@ function Manual() {
         </p>
       )}
       {video ? (
-        <VideoPlayer key={video} videoId={video} />
+        <VideoPlayer key={video} videoId={video} autoplay />
       ) : (
         <section className="player">
           <div className="empty">

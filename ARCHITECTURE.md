@@ -22,4 +22,4 @@ Feed JSON is normalized into video entries and deduplicated by ID. Refresh and c
 
 ## Playback
 
-A shared loader requests the official IFrame API when needed. Each player owns its embed element and destroys the instance on unmount. Player callbacks update status and report YouTube error codes. The page provides its current origin to the API. Browser and YouTube restrictions govern playback and embedding availability. The bundled JSON feeds are curated catalogs.
+Each player starts an official YouTube iframe with its page origin and a cross-origin referrer policy. A shared loader requests the IFrame API for custom controls and end-of-video events. The iframe can offer its native controls during a script failure. Each player owns the iframe and destroys the API instance on unmount. Player callbacks update status and report YouTube error codes. The UI offers retry after a failure and a direct YouTube link for the current video. Browser and YouTube restrictions govern playback and embedding availability. The bundled JSON feeds are curated catalogs.

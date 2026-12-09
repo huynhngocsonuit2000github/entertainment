@@ -5,3 +5,4 @@
 .player.vertical{aspect-ratio:9/16;width:min(100%,360px);margin-inline:auto;min-width:0}.vertical .api-host{height:100%;width:100%}
 
 .feed-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.watch-link{color:#9ae6c5}

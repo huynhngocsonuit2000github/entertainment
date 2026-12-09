@@ -1,5 +1,10 @@
 # Changelog
 
+## YouTube playback
+
+- Load the YouTube iframe immediately and attach the IFrame API when available.
+- Request playback after manual form submission and show retry and direct YouTube actions when needed.
+
 ## Initial repository import
 
 - Imported the supplied Personal Media Player V8 source, including manual playback, curated Feed and Shorts libraries, and the existing responsive dark interface.

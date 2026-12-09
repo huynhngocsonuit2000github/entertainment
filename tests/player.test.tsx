@@ -15,6 +15,7 @@ const youtubeWindow = window as Window & { YT?: unknown };
 afterEach(() => {
   cleanup();
   delete youtubeWindow.YT;
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -47,8 +48,6 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   const [element, options] = constructor.mock.calls[0] as unknown as [
     HTMLElement,
     {
-      videoId: string;
-      playerVars: Record<string, number | string>;
       events: Record<
         string,
         (event: { data?: number; target: typeof instance }) => void
@@ -56,12 +55,17 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
     },
   ];
   expect(element.parentElement?.className).toBe('api-host');
-  expect(options.videoId).toBe(videoId);
-  expect(options.playerVars).toMatchObject({
-    autoplay: 1,
-    playsinline: 1,
+  const iframe = element as HTMLIFrameElement;
+  const embed = new URL(iframe.src);
+  expect(embed.origin).toBe('https://www.youtube.com');
+  expect(embed.pathname).toBe(`/embed/${videoId}`);
+  expect(Object.fromEntries(embed.searchParams)).toMatchObject({
+    autoplay: '1',
+    enablejsapi: '1',
+    playsinline: '1',
     origin: window.location.origin,
   });
+  expect(iframe.referrerPolicy).toBe('strict-origin-when-cross-origin');
 
   act(() => options.events.onReady({ target: instance }));
   expect(screen.getByRole('status').textContent).toMatch(/Sẵn sàng/);
@@ -93,9 +97,12 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   expect(revisedOnEnded).toHaveBeenCalledOnce();
 });
 
-it('shows a script load error, cleans up, and retries on a new mount', async () => {
+it('loads the native iframe independently and retries when the API is blocked', async () => {
   const selector = 'script[src="https://www.youtube.com/iframe_api"]';
-  const first = render(<VideoPlayer videoId={videoId} />);
+  render(<VideoPlayer videoId={videoId} />);
+  const embed = screen.getByTitle('Trình phát YouTube');
+  expect(screen.getByRole('link', { name: 'Xem trên YouTube' }).getAttribute('href'))
+    .toBe(`https://www.youtube.com/watch?v=${videoId}`);
   const failedScript = document.head.querySelector(selector)!;
   expect(failedScript).toBeTruthy();
   fireEvent.error(failedScript);
@@ -103,13 +110,26 @@ it('shows a script load error, cleans up, and retries on a new mount', async () 
     /Không tải được YouTube IFrame API/,
   );
   expect(document.head.querySelector(selector)).toBeNull();
-  first.unmount();
+  expect(screen.getByTitle('Trình phát YouTube')).toBe(embed);
 
-  const second = render(<VideoPlayer videoId={videoId} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại trình phát' }));
   const retry = document.head.querySelector(selector)!;
   expect(retry).toBeTruthy();
   expect(retry).not.toBe(failedScript);
+  expect(screen.getByTitle('Trình phát YouTube')).not.toBe(embed);
+  expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.error(retry);
   await screen.findByRole('alert');
-  second.unmount();
+});
+
+it('exits the loading status when the iframe fails to respond', async () => {
+  vi.useFakeTimers();
+  const { constructor } = mockPlayer();
+  render(<VideoPlayer videoId={videoId} />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(25_000);
+  });
+  expect(constructor).toHaveBeenCalledOnce();
+  expect(screen.getByRole('status').textContent).toBe('Trình phát không phản hồi');
+  screen.getByRole('button', { name: 'Tải lại trình phát' });
 });
