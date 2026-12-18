@@ -1,5 +1,10 @@
 # Progress
 
+## Interrupted YouTube playback
+
+- The shared player can reconnect from the last recorded position on an HTML5 error during playback. Recovery stops after one reload and one attempt with the other embed.
+- Regression tests exercise recovery, timestamps, late callbacks, and the retry limit. The Cloud proxy rejects direct YouTube requests, so real playback remains unverified.
+
 ## YouTube embed recovery
 
 - Watch and Paste Video URL use the same recovery path for a blocked or stalled YouTube iframe. Retry preserves the video and its playback settings.

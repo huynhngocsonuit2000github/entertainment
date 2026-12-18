@@ -22,6 +22,7 @@ afterEach(() => {
 function mockPlayer() {
   const instance = {
     destroy: vi.fn(),
+    getCurrentTime: vi.fn(() => 0),
     playVideo: vi.fn(),
     pauseVideo: vi.fn(),
     setVolume: vi.fn(),
@@ -30,7 +31,15 @@ function mockPlayer() {
     return instance;
   });
   youtubeWindow.YT = { Player: constructor };
-  return { constructor, instance };
+  type MockEvent = { data?: number; target: typeof instance };
+  function events(attempt: number) {
+    const [, options] = constructor.mock.calls[attempt] as unknown as [
+      HTMLIFrameElement,
+      { events: Record<string, (event: MockEvent) => void> },
+    ];
+    return options.events;
+  }
+  return { constructor, instance, events };
 }
 
 it('initializes the embed, handles ready and ended, and destroys on unmount', async () => {
@@ -86,7 +95,10 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   expect(revisedOnEnded).toHaveBeenCalledOnce();
   expect(constructor).toHaveBeenCalledOnce();
 
-  act(() => options.events.onError({ target: instance, data: 101 }));
+  act(() => {
+    options.events.onStateChange({ target: instance, data: 1 });
+    options.events.onError({ target: instance, data: 101 });
+  });
   expect(screen.getByRole('alert').textContent).toMatch(
     /disabled embedded playback/,
   );
@@ -173,4 +185,62 @@ it('offers the direct video when neither embed initializes', async () => {
   expect(screen.getByRole('link', { name: 'Watch on YouTube' }).getAttribute('href'))
     .toBe(`https://www.youtube.com/watch?v=${videoId}`);
   screen.getByRole('button', { name: 'Retry player' });
+});
+
+it('resumes interrupted playback near the last position and limits automatic retries', async () => {
+  vi.useFakeTimers();
+  const { constructor, instance, events } = mockPlayer();
+  const onPlaying = vi.fn();
+  const onEnded = vi.fn();
+  render(<VideoPlayer videoId={videoId} preferredVolume={35} onPlaying={onPlaying} onEnded={onEnded} />);
+  await act(async () => {});
+  act(() => {
+    events(0).onReady({ target: instance });
+    events(0).onStateChange({ target: instance, data: 1 });
+  });
+  instance.getCurrentTime.mockReturnValue(47.8);
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+
+  // The failed player can reset its reported time and emit state events after an error.
+  instance.getCurrentTime.mockReturnValue(0);
+  await act(async () => {
+    events(0).onError({ target: instance, data: 5 });
+    events(0).onStateChange({ target: instance, data: 0 });
+  });
+  expect(onEnded).not.toHaveBeenCalled();
+  expect(constructor).toHaveBeenCalledTimes(2);
+  const currentEmbed = () => new URL((screen.getByTitle('YouTube video player') as HTMLIFrameElement).src);
+  expect(currentEmbed().origin).toBe('https://www.youtube-nocookie.com');
+  expect(currentEmbed().searchParams.get('start')).toBe('47');
+  expect(currentEmbed().searchParams.get('autoplay')).toBe('1');
+  expect(screen.getByRole('status').textContent).toMatch(/Reconnecting/);
+
+  instance.getCurrentTime.mockReturnValue(52.6);
+  await act(async () => {
+    events(1).onReady({ target: instance });
+    events(1).onStateChange({ target: instance, data: 1 });
+    events(1).onError({ target: instance, data: 5 });
+  });
+  expect(constructor).toHaveBeenCalledTimes(3);
+  expect(instance.setVolume).toHaveBeenLastCalledWith(35);
+  expect(onPlaying).toHaveBeenCalledOnce();
+  expect(currentEmbed().origin).toBe('https://www.youtube.com');
+  expect(currentEmbed().searchParams.get('start')).toBe('52');
+
+  instance.getCurrentTime.mockReturnValue(0);
+  await act(async () => {
+    events(2).onError({ target: instance, data: 5 });
+    events(2).onStateChange({ target: instance, data: -1 });
+    events(2).onStateChange({ target: instance, data: 0 });
+    await vi.advanceTimersByTimeAsync(20_000);
+  });
+  expect(constructor).toHaveBeenCalledTimes(3);
+  expect(onEnded).not.toHaveBeenCalled();
+  expect(screen.getByRole('status').textContent).toBe('Playback unavailable');
+  expect(screen.getByRole('link', { name: 'Watch on YouTube' }).getAttribute('href'))
+    .toBe(`https://www.youtube.com/watch?v=${videoId}&t=52s`);
+
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Retry player' })));
+  expect(constructor).toHaveBeenCalledTimes(4);
+  expect(currentEmbed().searchParams.get('start')).toBe('52');
 });
