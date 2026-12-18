@@ -85,7 +85,10 @@ test('the Vite production preview serves the Pages entry point, assets, and each
     window.location.hash = 'watch/jNQXAC9IVRw';
     await waitFor(() => assert.equal(window.document.querySelector('.watch-main h1')?.textContent, 'Me at the zoo'),
       { container });
-    assert.match(window.document.querySelector('.watch-main iframe')?.src ?? '', /youtube\.com\/embed\/jNQXAC9IVRw/);
+    const embed = new URL(window.document.querySelector('.watch-main iframe').src);
+    assert.equal(embed.origin, 'https://www.youtube-nocookie.com');
+    assert.equal(embed.pathname, '/embed/jNQXAC9IVRw');
+    assert.equal(embed.searchParams.get('origin'), new URL(base).origin);
 
     assert.equal(requested.at(-1), '/entertainment/feed.json');
 
