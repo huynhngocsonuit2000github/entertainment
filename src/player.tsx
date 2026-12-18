@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 type Player = {
   destroy(): void;
+  getCurrentTime(): number;
   playVideo(): void;
   pauseVideo(): void;
   setVolume(value: number): void;
@@ -82,20 +84,35 @@ type VideoPlayerProps = {
 
 const privacyEmbedOrigin = 'https://www.youtube-nocookie.com';
 const standardEmbedOrigin = 'https://www.youtube.com';
-type PlayerError = { kind: 'controls' | 'startup' | 'video'; message: string };
+type Recovery = 'reload' | 'alternate';
+type PlaybackProgress = { seconds: number; reportedPlaying: boolean };
+type PlayerError = {
+  kind: 'controls' | 'startup' | 'video';
+  message: string;
+  position?: number;
+};
 
 export function VideoPlayer(props: VideoPlayerProps) {
   return <PlayerSession key={`${props.videoId}-${Boolean(props.autoplay)}`} {...props} />;
 }
 
 function PlayerSession(props: VideoPlayerProps) {
-  const [attempt, setAttempt] = useState({ number: 0, origin: privacyEmbedOrigin });
-  const retry = useCallback((switchEmbed: boolean) => {
+  const progress = useRef<PlaybackProgress>({ seconds: 0, reportedPlaying: false });
+  const [attempt, setAttempt] = useState<{
+    number: number;
+    origin: string;
+    startAt: number;
+    recovery?: Recovery;
+  }>({ number: 0, origin: privacyEmbedOrigin, startAt: 0 });
+  const retry = useCallback((switchEmbed: boolean, recovery?: Recovery) => {
+    const startAt = Math.floor(progress.current.seconds);
     setAttempt((current) => ({
       number: current.number + 1,
       origin: switchEmbed
         ? (current.origin === privacyEmbedOrigin ? standardEmbedOrigin : privacyEmbedOrigin)
         : current.origin,
+      startAt,
+      recovery,
     }));
   }, []);
 
@@ -104,6 +121,9 @@ function PlayerSession(props: VideoPlayerProps) {
       key={attempt.number}
       {...props}
       embedOrigin={attempt.origin}
+      startAt={attempt.startAt}
+      recovery={attempt.recovery}
+      progress={progress}
       tryAlternateOnStartup={attempt.number === 0}
       onRetry={retry}
     />
@@ -116,6 +136,9 @@ function PlayerAttempt({
   onEnded,
   vertical = false,
   embedOrigin,
+  startAt,
+  recovery,
+  progress,
   tryAlternateOnStartup,
   onRetry,
   onPlaying,
@@ -123,8 +146,11 @@ function PlayerAttempt({
   onVolumeChange,
 }: VideoPlayerProps & {
   embedOrigin: string;
+  startAt: number;
+  recovery?: Recovery;
+  progress: RefObject<PlaybackProgress>;
   tryAlternateOnStartup: boolean;
-  onRetry: (switchEmbed: boolean) => void;
+  onRetry: (switchEmbed: boolean, recovery?: Recovery) => void;
 }) {
   const ended = useRef(onEnded);
   const playing = useRef(onPlaying);
@@ -135,7 +161,7 @@ function PlayerAttempt({
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState('Loading the player…');
+  const [status, setStatus] = useState(recovery ? 'Reconnecting to YouTube…' : 'Loading the player…');
   const [error, setError] = useState<PlayerError>();
   const [volume, setVolume] = useState(preferredVolume);
   const volumeRef = useRef(preferredVolume);
@@ -154,15 +180,19 @@ function PlayerAttempt({
   useEffect(() => {
     let active = true;
     let starting = true;
-    let reportedPlaying = false;
-    let timer: number | undefined;
+    let failed = false;
+    let played = false;
+    let wantsPlayback = false;
+    let startupTimer: number | undefined;
+    let positionTimer: number | undefined;
     const embed = new URL(`/embed/${encodeURIComponent(videoId)}`, embedOrigin);
     embed.search = new URLSearchParams({
       enablejsapi: '1',
       origin: window.location.origin,
       playsinline: '1',
-      autoplay: autoplay ? '1' : '0',
+      autoplay: autoplay || recovery || startAt > 0 ? '1' : '0',
     }).toString();
+    if (startAt > 0) embed.searchParams.set('start', String(startAt));
     const iframe = document.createElement('iframe');
     iframe.title = 'YouTube video player';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -175,16 +205,33 @@ function PlayerAttempt({
 
     function stopStarting() {
       starting = false;
-      window.clearTimeout(timer);
+      window.clearTimeout(startupTimer);
+    }
+
+    function rememberPosition(target: Player) {
+      const seconds = target.getCurrentTime();
+      // YouTube can report zero when its media player is reset by an error.
+      if (Number.isFinite(seconds) && seconds > 0) progress.current.seconds = seconds;
+    }
+
+    function markFailed() {
+      failed = true;
+      stopStarting();
+      window.clearInterval(positionTimer);
     }
 
     function startupFailed() {
       if (!active || !starting) return;
-      stopStarting();
+      markFailed();
+      if (recovery === 'reload') {
+        onRetry(true, 'alternate');
+        return;
+      }
       if (tryAlternateOnStartup) {
         onRetry(true);
         return;
       }
+      iframe.remove();
       setStatus('Playback unavailable');
       setError({ kind: 'startup', message: 'The YouTube embed did not load.' });
     }
@@ -192,11 +239,11 @@ function PlayerAttempt({
     loadApi()
       .then((api) => {
         if (!active || !starting) return;
-        timer = window.setTimeout(startupFailed, 10000);
+        startupTimer = window.setTimeout(startupFailed, 10000);
         player.current = new api.Player(iframe, {
           events: {
             onReady: (e) => {
-              if (!active) return;
+              if (!active || failed) return;
               stopStarting();
               setError(undefined);
               setReady(true);
@@ -204,42 +251,66 @@ function PlayerAttempt({
               e.target.setVolume(volumeRef.current);
             },
             onStateChange: (e) => {
-              if (active && e.data === 0) ended.current?.();
-              if (active && e.data === 1 && !reportedPlaying) {
-                reportedPlaying = true;
-                playing.current?.();
+              if (!active || failed) return;
+              window.clearInterval(positionTimer);
+              if (e.data === 1) {
+                played = true;
+                wantsPlayback = true;
+                rememberPosition(e.target);
+                positionTimer = window.setInterval(() => rememberPosition(e.target), 1000);
+                if (!progress.current.reportedPlaying) {
+                  progress.current.reportedPlaying = true;
+                  playing.current?.();
+                }
               }
-              if (active)
-                setStatus(
-                  (
-                    {
-                      [-1]: 'Waiting to play',
-                      0: 'Playback ended',
-                      1: 'Playing',
-                      2: 'Paused',
-                      3: 'Buffering',
-                      5: 'Ready',
-                    } as Record<number, string>
-                  )[e.data] ?? 'Waiting',
-                );
+              if (e.data === 2) {
+                wantsPlayback = false;
+                if (played) rememberPosition(e.target);
+              }
+              if (e.data === 0) {
+                wantsPlayback = false;
+                progress.current.seconds = 0;
+                ended.current?.();
+              }
+              setStatus(
+                ({
+                  [-1]: 'Waiting to play',
+                  0: 'Playback ended',
+                  1: 'Playing',
+                  2: 'Paused',
+                  3: 'Buffering',
+                  5: 'Ready',
+                } as Record<number, string>)[e.data] ?? 'Waiting',
+              );
             },
             onError: (e) => {
-              if (active) {
-                stopStarting();
-                setReady(false);
-                setStatus('Playback unavailable');
-                setError({
-                  kind: 'video',
-                  message: errors[e.data] ?? 'YouTube could not play this video.',
-                });
+              if (!active || failed) return;
+              markFailed();
+              if (played) rememberPosition(e.target);
+              if (e.data === 5 && (!played || wantsPlayback)) {
+                if (recovery === 'reload') {
+                  onRetry(true, 'alternate');
+                  return;
+                }
+                if (!recovery && wantsPlayback) {
+                  onRetry(false, 'reload');
+                  return;
+                }
               }
+              setReady(false);
+              setStatus('Playback unavailable');
+              setError({
+                kind: 'video',
+                message: errors[e.data] ?? 'YouTube could not play this video.',
+                position: Math.floor(progress.current.seconds),
+              });
             },
           },
         });
       })
       .catch((e) => {
         if (active && starting) {
-          window.clearTimeout(timer);
+          window.clearTimeout(startupTimer);
           setStatus('External controls unavailable');
           setError({ kind: 'controls', message: String(e.message ?? e) });
         }
@@ -247,12 +318,14 @@ function PlayerAttempt({
     return () => {
       active = false;
       stopStarting();
+      window.clearInterval(positionTimer);
       iframe.removeEventListener('error', startupFailed);
       player.current?.destroy();
       player.current = null;
       iframe.remove();
     };
-  }, [videoId, autoplay, embedOrigin, onRetry, tryAlternateOnStartup]);
+  }, [videoId, autoplay, embedOrigin, onRetry, progress, recovery, startAt, tryAlternateOnStartup]);
+  const watchTime = error ? (error.position ?? startAt) : 0;
   return (
     <>
       <section
@@ -297,7 +370,7 @@ function PlayerAttempt({
         {error && <button onClick={() => onRetry(error.kind !== 'video')}>Retry player</button>}
         <a
           className={error ? 'primary' : 'watch-link'}
-          href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
+          href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}${watchTime ? `&t=${watchTime}s` : ''}`}
           target="_blank"
           rel="noopener noreferrer"
         >

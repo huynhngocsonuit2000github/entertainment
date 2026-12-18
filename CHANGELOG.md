@@ -1,5 +1,10 @@
 # Changelog
 
+## Interrupted YouTube playback
+
+- Reconnect after a YouTube HTML5 playback error and resume near the last position. Retry with the other official embed if the first reconnect fails.
+- Include the saved position in the direct YouTube link after an error and ignore late state events from the failed player.
+
 ## YouTube embed recovery
 
 - Start Watch and pasted URLs with YouTube's privacy-enhanced embed and retry with the standard embed if initialization fails.
