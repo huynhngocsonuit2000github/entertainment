@@ -1,5 +1,10 @@
 # Changelog
 
+## YouTube embed recovery
+
+- Start Watch and pasted URLs with YouTube's privacy-enhanced embed and retry with the standard embed if initialization fails.
+- Highlight Watch on YouTube when the embed or its controls fail. Pressing Play again in Paste Video URL restarts the current video.
+
 ## Player diagnostics (pending validation)
 
 - Added observable frame load and initialization status for Facebook and TikTok, plus official TikTok error codes when reported.

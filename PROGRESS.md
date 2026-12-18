@@ -1,5 +1,10 @@
 # Progress
 
+## YouTube embed recovery
+
+- Watch and Paste Video URL use the same recovery path for a blocked or stalled YouTube iframe. Retry preserves the video and its playback settings.
+- Regression coverage exercises embed switching, provider errors, the direct link, and resubmitting a pasted URL. Real playback is unverified because the Cloud proxy rejects YouTube requests.
+
 ## Player diagnostics (pending validation)
 
 - Added observable frame load and initialization status for Facebook and TikTok, plus official TikTok error codes when reported.

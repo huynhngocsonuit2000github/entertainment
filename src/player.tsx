@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Player = {
   destroy(): void;
@@ -80,13 +80,32 @@ type VideoPlayerProps = {
   onVolumeChange?: (volume: number) => void;
 };
 
+const privacyEmbedOrigin = 'https://www.youtube-nocookie.com';
+const standardEmbedOrigin = 'https://www.youtube.com';
+type PlayerError = { kind: 'controls' | 'startup' | 'video'; message: string };
+
 export function VideoPlayer(props: VideoPlayerProps) {
-  const [attempt, setAttempt] = useState(0);
+  return <PlayerSession key={`${props.videoId}-${Boolean(props.autoplay)}`} {...props} />;
+}
+
+function PlayerSession(props: VideoPlayerProps) {
+  const [attempt, setAttempt] = useState({ number: 0, origin: privacyEmbedOrigin });
+  const retry = useCallback((switchEmbed: boolean) => {
+    setAttempt((current) => ({
+      number: current.number + 1,
+      origin: switchEmbed
+        ? (current.origin === privacyEmbedOrigin ? standardEmbedOrigin : privacyEmbedOrigin)
+        : current.origin,
+    }));
+  }, []);
+
   return (
     <PlayerAttempt
-      key={`${props.videoId}-${Boolean(props.autoplay)}-${attempt}`}
+      key={attempt.number}
       {...props}
-      onRetry={() => setAttempt((value) => value + 1)}
+      embedOrigin={attempt.origin}
+      tryAlternateOnStartup={attempt.number === 0}
+      onRetry={retry}
     />
   );
 }
@@ -96,11 +115,17 @@ function PlayerAttempt({
   autoplay = false,
   onEnded,
   vertical = false,
+  embedOrigin,
+  tryAlternateOnStartup,
   onRetry,
   onPlaying,
   preferredVolume = 100,
   onVolumeChange,
-}: VideoPlayerProps & { onRetry: () => void }) {
+}: VideoPlayerProps & {
+  embedOrigin: string;
+  tryAlternateOnStartup: boolean;
+  onRetry: (switchEmbed: boolean) => void;
+}) {
   const ended = useRef(onEnded);
   const playing = useRef(onPlaying);
   useEffect(() => {
@@ -111,7 +136,7 @@ function PlayerAttempt({
   const player = useRef<Player | null>(null);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('Loading the player…');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<PlayerError>();
   const [volume, setVolume] = useState(preferredVolume);
   const volumeRef = useRef(preferredVolume);
   const [fullscreenError, setFullscreenError] = useState(false);
@@ -128,8 +153,10 @@ function PlayerAttempt({
   }
   useEffect(() => {
     let active = true;
+    let starting = true;
     let reportedPlaying = false;
-    const embed = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
+    let timer: number | undefined;
+    const embed = new URL(`/embed/${encodeURIComponent(videoId)}`, embedOrigin);
     embed.search = new URLSearchParams({
       enablejsapi: '1',
       origin: window.location.origin,
@@ -141,24 +168,37 @@ function PlayerAttempt({
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
     iframe.allowFullscreen = true;
+    iframe.addEventListener('error', startupFailed);
     iframe.src = embed.href;
     // Start the native player even if the separate control script is unavailable.
     host.current?.appendChild(iframe);
-    const timer = window.setTimeout(() => {
-      if (active) {
-        setStatus('The player did not respond');
-        setError('Retry the player or open the video directly on YouTube.');
+
+    function stopStarting() {
+      starting = false;
+      window.clearTimeout(timer);
+    }
+
+    function startupFailed() {
+      if (!active || !starting) return;
+      stopStarting();
+      if (tryAlternateOnStartup) {
+        onRetry(true);
+        return;
       }
-    }, 25000);
+      setStatus('Playback unavailable');
+      setError({ kind: 'startup', message: 'The YouTube embed did not load.' });
+    }
+
     loadApi()
       .then((api) => {
-        if (!active) return;
+        if (!active || !starting) return;
+        timer = window.setTimeout(startupFailed, 10000);
         player.current = new api.Player(iframe, {
           events: {
             onReady: (e) => {
               if (!active) return;
-              clearTimeout(timer);
-              setError('');
+              stopStarting();
+              setError(undefined);
               setReady(true);
               setStatus('Ready to play');
               e.target.setVolume(volumeRef.current);
@@ -185,44 +225,47 @@ function PlayerAttempt({
             },
             onError: (e) => {
               if (active) {
-                clearTimeout(timer);
+                stopStarting();
                 setReady(false);
                 setStatus('Playback unavailable');
-                setError(
-                  errors[e.data] ?? 'YouTube could not play this video.',
-                );
+                setError({
+                  kind: 'video',
+                  message: errors[e.data] ?? 'YouTube could not play this video.',
+                });
               }
             },
           },
         });
       })
       .catch((e) => {
-        if (active) {
-          clearTimeout(timer);
+        if (active && starting) {
+          window.clearTimeout(timer);
           setStatus('External controls unavailable');
-          setError(`${String(e.message ?? e)} Use Play inside the video or open it on YouTube.`);
+          setError({ kind: 'controls', message: String(e.message ?? e) });
         }
       });
     return () => {
       active = false;
-      clearTimeout(timer);
+      stopStarting();
+      iframe.removeEventListener('error', startupFailed);
       player.current?.destroy();
       player.current = null;
       iframe.remove();
     };
-  }, [videoId, autoplay]);
+  }, [videoId, autoplay, embedOrigin, onRetry, tryAlternateOnStartup]);
   return (
     <>
       <section
         className={vertical ? 'player vertical' : 'player'}
         aria-label="Video player"
+        hidden={error?.kind === 'startup'}
       >
         <div className="api-host" ref={host} />
       </section>
       <p role="status">{status}</p>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {error.message}
         </p>
       )}
       <div className="controls">
@@ -250,10 +293,10 @@ function PlayerAttempt({
           />{' '}
           {volume}%
         </label>
-        <button onClick={fullscreen}>Fullscreen</button>
-        {error && <button onClick={onRetry}>Retry player</button>}
+        <button disabled={error?.kind === 'startup'} onClick={fullscreen}>Fullscreen</button>
+        {error && <button onClick={() => onRetry(error.kind !== 'video')}>Retry player</button>}
         <a
-          className="watch-link"
+          className={error ? 'primary' : 'watch-link'}
           href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
           target="_blank"
           rel="noopener noreferrer"

@@ -57,7 +57,7 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   expect(element.parentElement?.className).toBe('api-host');
   const iframe = element as HTMLIFrameElement;
   const embed = new URL(iframe.src);
-  expect(embed.origin).toBe('https://www.youtube.com');
+  expect(embed.origin).toBe('https://www.youtube-nocookie.com');
   expect(embed.pathname).toBe(`/embed/${videoId}`);
   expect(Object.fromEntries(embed.searchParams)).toMatchObject({
     autoplay: '1',
@@ -90,6 +90,7 @@ it('initializes the embed, handles ready and ended, and destroys on unmount', as
   expect(screen.getByRole('alert').textContent).toMatch(
     /disabled embedded playback/,
   );
+  expect(screen.getByTitle('YouTube video player')).toBe(iframe);
 
   unmount();
   expect(instance.destroy).toHaveBeenCalledOnce();
@@ -117,19 +118,59 @@ it('loads the native iframe independently and retries when the API is blocked', 
   expect(retry).toBeTruthy();
   expect(retry).not.toBe(failedScript);
   expect(screen.getByTitle('YouTube video player')).not.toBe(embed);
+  expect(new URL((screen.getByTitle('YouTube video player') as HTMLIFrameElement).src).origin)
+    .toBe('https://www.youtube.com');
   expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.error(retry);
   await screen.findByRole('alert');
 });
 
-it('exits the loading status when the iframe fails to respond', async () => {
+it('tries the standard embed once when the first iframe fails to initialize', async () => {
+  vi.useFakeTimers();
+  const { constructor, instance } = mockPlayer();
+  const onPlaying = vi.fn();
+  const { rerender } = render(<VideoPlayer videoId={videoId} autoplay onPlaying={onPlaying} />);
+  const first = screen.getByTitle('YouTube video player');
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10_000);
+  });
+  expect(constructor).toHaveBeenCalledTimes(2);
+  expect(instance.destroy).toHaveBeenCalledOnce();
+  expect(first.isConnected).toBe(false);
+  const [iframe, { events }] = constructor.mock.calls[1] as unknown as [
+    HTMLIFrameElement,
+    { events: Record<string, (event: { data?: number; target: typeof instance }) => void> },
+  ];
+  const embed = new URL(iframe.src);
+  expect(embed.origin).toBe('https://www.youtube.com');
+  expect(embed.pathname).toBe(`/embed/${videoId}`);
+  expect(embed.searchParams.get('autoplay')).toBe('1');
+  act(() => {
+    events.onReady({ target: instance });
+    events.onStateChange({ target: instance, data: 1 });
+  });
+  expect(screen.getByRole('status').textContent).toBe('Playing');
+  expect(onPlaying).toHaveBeenCalledOnce();
+
+  rerender(<VideoPlayer videoId="VQS_HCe14TU" autoplay />);
+  await act(async () => {});
+  expect((screen.getByTitle('YouTube video player') as HTMLIFrameElement).src)
+    .toContain('https://www.youtube-nocookie.com/embed/VQS_HCe14TU');
+});
+
+it('offers the direct video when neither embed initializes', async () => {
   vi.useFakeTimers();
   const { constructor } = mockPlayer();
   render(<VideoPlayer videoId={videoId} />);
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(25_000);
-  });
-  expect(constructor).toHaveBeenCalledOnce();
-  expect(screen.getByRole('status').textContent).toBe('The player did not respond');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+  }
+  expect(constructor).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('status').textContent).toBe('Playback unavailable');
+  expect(screen.queryByRole('region', { name: 'Video player' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Watch on YouTube' }).getAttribute('href'))
+    .toBe(`https://www.youtube.com/watch?v=${videoId}`);
   screen.getByRole('button', { name: 'Retry player' });
 });

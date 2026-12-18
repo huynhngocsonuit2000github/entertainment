@@ -25,7 +25,7 @@ function Manual({ volume, onVolume, onPlaying }: {
   onPlaying: (video: Video) => void;
 }) {
   const [link, setLink] = useState('');
-  const [id, setId] = useState<string>();
+  const [request, setRequest] = useState<{ id: string; submission: number }>();
   const [error, setError] = useState('');
   function play(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,7 +35,7 @@ function Manual({ volume, onVolume, onPlaying }: {
       return;
     }
     setError('');
-    setId(parsed);
+    setRequest((current) => ({ id: parsed, submission: (current?.submission ?? 0) + 1 }));
   }
   return (
     <section className="manual-page">
@@ -49,11 +49,12 @@ function Manual({ volume, onVolume, onPlaying }: {
         </div>
         {error && <p role="alert" className="error">{error}</p>}
       </form>
-      {id ? (
+      {request ? (
         <>
-          <VideoPlayer videoId={id} autoplay preferredVolume={volume} onVolumeChange={onVolume}
-            onPlaying={() => onPlaying({ id, title: 'YouTube video', category: 'YouTube' })} />
-          <button className="secondary" onClick={() => setId(undefined)}>Close player</button>
+          <VideoPlayer key={request.submission} videoId={request.id} autoplay preferredVolume={volume}
+            onVolumeChange={onVolume}
+            onPlaying={() => onPlaying({ id: request.id, title: 'YouTube video', category: 'YouTube' })} />
+          <button className="secondary" onClick={() => setRequest(undefined)}>Close player</button>
         </>
       ) : <div className="empty-state"><Icon name="link" /><p>Paste a YouTube link to start watching.</p></div>}
     </section>

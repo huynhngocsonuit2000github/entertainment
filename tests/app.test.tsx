@@ -122,9 +122,10 @@ it('restores Shorts from the hash and supports keyboard navigation and the manua
     'https://www.youtube.com/watch?v=cHzyHbwmtXU&list=RDcHzyHbwmtXU&start_radio=1',
   );
   await user.click(screen.getByRole('button', { name: 'Play' }));
-  expect(
-    screen.getByRole('button', { name: 'Mock player cHzyHbwmtXU' }).dataset.autoplay,
-  ).toBe('true');
+  const player = screen.getByRole('button', { name: 'Mock player cHzyHbwmtXU' });
+  expect(player.dataset.autoplay).toBe('true');
+  await user.click(screen.getByRole('button', { name: 'Play' }));
+  expect(screen.getByRole('button', { name: 'Mock player cHzyHbwmtXU' })).not.toBe(player);
 
   act(() => {
     window.history.replaceState(null, '', '/entertainment/#feed');
